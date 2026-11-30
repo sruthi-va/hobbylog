@@ -1,75 +1,72 @@
-# React + TypeScript + Vite
+# Hobbylog
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A local-first desktop application for tracking time spent on hobbies and personal interests.
 
-Currently, two official plugins are available:
+## Overview
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Hobbylog helps you understand how you spend your free time through a combination of focus timers, session tracking, and visual analytics.
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Hobby Management:** Create, customize, and organize hobbies.
+- **Focus Timer:** Track time using a Pomodoro timer or an open-ended stopwatch.
+- **Activity Heatmap:** Visualize daily hobby activity in a GitHub-inspired contribution graph.
+- **Dashboard:** Explore time-tracking statistics and hobby breakdowns.
+- **Session History:** Review, edit, and manage previous tracking sessions.
+- **Local-First Storage:** Keep your data stored locally using SQLite.
 
-## Expanding the ESLint configuration
+## Tech Stack
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+- React
+- TypeScript
+- Tauri 2
+- SQLite
+- Vite
+- CSS
+- Lucide React
+- Recharts
+- Vitest
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Getting Started
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Prerequisites
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- Node.js
+- npm
+- Rust
+- Windows development prerequisites for Tauri
 
+### Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR-USERNAME/hobbylog.git
+cd hobbylog
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Install dependencies:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
 ```
+
+Run the desktop application:
+
+```bash
+npx tauri dev
+```
+
+Build the frontend:
+
+```bash
+npm run build
+```
+
+## Project Status
+
+Currently in early development. See the project roadmap as features are implemented.
+
+## License
+
+To be determined.
