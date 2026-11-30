@@ -1,0 +1,30 @@
+.app {
+  min-height: 100vh;
+  background-color: var(--color-background);
+  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.icon-test {
+  text-align: center;
+}
+
+.icon-row {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 24px;
+  color: var(--color-accent);
+}
+
+.icon-test p {
+  margin-top: 12px;
+  color: var(--color-text-muted);
+}
