@@ -1,0 +1,156 @@
+
+.timer-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.timer-page .page-header {
+  margin-bottom: 32px;
+}
+
+.timer-page .page-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.timer-page .page-header p {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.timer-container {
+  width: 100%;
+  max-width: 560px;
+  margin: 40px auto;
+  padding: 28px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.timer-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  background-color: var(--color-background);
+  border-radius: 10px;
+}
+
+.timer-mode-switch button {
+  padding: 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.timer-mode-switch button.selected {
+  background-color: var(--color-active);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.timer-display {
+  padding: 52px 0 44px;
+  text-align: center;
+}
+
+.timer-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.timer-time {
+  margin: 20px 0 12px;
+  font-size: 76px;
+  font-weight: 700;
+  letter-spacing: -4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-display p {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.timer-hobby-select {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timer-hobby-select label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hobby-select-button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background-color: var(--color-background);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.timer-controls {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.timer-controls button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 13px;
+  border: none;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.timer-start-button {
+  flex: 1;
+  background-color: var(--color-accent);
+  color: white;
+}
+
+.timer-reset-button {
+  width: 48px;
+  background-color: var(--color-background);
+  color: var(--color-text-muted);
+}
+
+.timer-controls button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.timer-note {
+  margin-top: 18px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  text-align: center;
+}

@@ -1,30 +1,25 @@
-.app {
-  min-height: 100vh;
-  background-color: var(--color-background);
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+
+.page-header {
+  margin-bottom: 32px;
 }
 
-.app h1 {
-  font-size: 2.5rem;
+.page-header h1 {
+  font-size: 28px;
   font-weight: 700;
+  letter-spacing: -0.7px;
 }
 
-.icon-test {
-  text-align: center;
-}
-
-.icon-row {
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-  margin-bottom: 24px;
-  color: var(--color-accent);
-}
-
-.icon-test p {
-  margin-top: 12px;
+.page-header p {
+  margin-top: 8px;
   color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.placeholder-content {
+  padding: 24px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
 }

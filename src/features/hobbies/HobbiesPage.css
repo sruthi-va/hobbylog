@@ -1,0 +1,300 @@
+
+.hobbies-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.hobbies-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.hobbies-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.7px;
+}
+
+.hobbies-header p {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.hobby-count {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.hobbies-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.hobby-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.hobby-search input {
+  width: 100%;
+  padding: 12px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.hobby-search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.hobby-filter-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.hobby-filter-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hobbies-empty-state {
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.empty-state-icon {
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background-color: var(--color-active);
+  color: var(--color-accent);
+}
+
+.hobbies-empty-state h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hobbies-empty-state p {
+  max-width: 340px;
+  margin-top: 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+
+.add-hobby-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--color-accent);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.add-hobby-button:hover {
+  opacity: 0.9;
+}
+
+.hobby-count {
+  margin-bottom: 16px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.hobbies-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hobby-card {
+  min-width: 0;
+  padding: 20px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.hobby-card-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  color: white;
+}
+
+.hobby-card h2 {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.hobby-card p {
+  margin-top: 7px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.empty-state-button {
+  margin-top: 20px;
+}
+
+.hobby-error {
+  margin-bottom: 16px;
+  color: #ef7777;
+  font-size: 13px;
+}
+
+@media (max-width: 850px) {
+  .hobbies-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .hobbies-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hobbies-header {
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+
+.hobby-card {
+  position: relative;
+}
+
+.hobby-edit-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-background);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.hobby-edit-button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+
+.hobby-view-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hobby-view-tabs button {
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.hobby-view-tabs button:hover {
+  color: var(--color-text);
+}
+
+.hobby-view-tabs button.selected {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.hobby-archive-button,
+.hobby-restore-button {
+  position: absolute;
+  top: 14px;
+  right: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-background);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.hobby-archive-button:hover {
+  border-color: #ef7777;
+  color: #ef7777;
+}
+
+.hobby-restore-button {
+  right: 14px;
+}
+
+.hobby-restore-button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}

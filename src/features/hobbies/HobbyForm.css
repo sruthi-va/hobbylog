@@ -1,0 +1,190 @@
+
+.hobby-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background-color: rgba(0, 0, 0, 0.65);
+}
+
+.hobby-modal {
+  width: 100%;
+  max-width: 480px;
+  padding: 28px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.hobby-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 28px;
+}
+
+.hobby-modal-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.hobby-modal-header p {
+  margin-top: 7px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.hobby-modal-close {
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.hobby-modal-close:hover {
+  background-color: var(--color-hover);
+  color: var(--color-text);
+}
+
+.hobby-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.hobby-form-field label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hobby-form-field label span {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.hobby-form-field input,
+.hobby-form-field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  outline: none;
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.hobby-form-field input:focus,
+.hobby-form-field textarea:focus {
+  border-color: var(--color-accent);
+}
+
+.hobby-form-field textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.hobby-form-field input::placeholder,
+.hobby-form-field textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+.hobby-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.hobby-form-actions button {
+  padding: 11px 17px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hobby-cancel-button {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.hobby-create-button {
+  border: none;
+  background-color: var(--color-accent);
+  color: white;
+}
+
+
+.hobby-color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hobby-color-option {
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.hobby-color-option:hover {
+  transform: scale(1.12);
+}
+
+.hobby-color-option.selected {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+.hobby-icon-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+}
+
+.hobby-icon-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background-color: var(--color-background);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.hobby-icon-option:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.hobby-icon-option.selected {
+  border-color: var(--color-accent);
+  background-color: var(--color-active);
+  color: var(--color-accent);
+}
+
+.hobby-create-button:disabled,
+.hobby-cancel-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
