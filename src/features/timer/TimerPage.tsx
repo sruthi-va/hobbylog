@@ -7,6 +7,8 @@ import {
   ChevronDown,
   Clock,
   Settings2,
+  Coffee,
+  SkipForward,
 } from 'lucide-react'
 import {
   advancePomodoroPhase,
@@ -14,8 +16,10 @@ import {
   DEFAULT_POMODORO_SETTINGS,
   getPhaseDurationMs,
   getTimerDisplayMs,
+  startManualBreak,
   startTimer,
   pauseTimer,
+  skipBreakToFocus,
   formatTimerTime,
 } from './timerEngine'
 import type {
@@ -95,6 +99,18 @@ function TimerPage() {
 
   function handleReset() {
     const nextTimer = createInitialTimerState(mode, settings)
+    setTimer(nextTimer)
+    setDisplayTime(getTimerDisplayMs(nextTimer))
+  }
+
+  function handleManualBreak() {
+    const nextTimer = startManualBreak(timer, settings)
+    setTimer(nextTimer)
+    setDisplayTime(getTimerDisplayMs(nextTimer))
+  }
+
+  function handleSkipBreak() {
+    const nextTimer = skipBreakToFocus(timer, settings)
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
@@ -252,6 +268,35 @@ function TimerPage() {
         </div>
 
         {mode === 'pomodoro' && (
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '14px',
+            }}
+          >
+            {timer.phase === 'focus' ? (
+              <button
+                onClick={handleManualBreak}
+                disabled={timer.status === 'paused'}
+                style={secondaryButtonStyle}
+              >
+                <Coffee size={16} />
+                Take a break
+              </button>
+            ) : (
+              <button
+                onClick={handleSkipBreak}
+                style={secondaryButtonStyle}
+              >
+                <SkipForward size={16} />
+                Skip break
+              </button>
+            )}
+          </div>
+        )}
+
+        {mode === 'pomodoro' && (
           <details
             style={{
               marginTop: '28px',
@@ -284,7 +329,7 @@ function TimerPage() {
               }}
             >
               <label style={{ display: 'grid', gap: '7px' }}>
-                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                <span style={settingLabelStyle}>
                   Focus duration (minutes)
                 </span>
                 <input
@@ -303,7 +348,7 @@ function TimerPage() {
               </label>
 
               <label style={{ display: 'grid', gap: '7px' }}>
-                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                <span style={settingLabelStyle}>
                   Short break (minutes)
                 </span>
                 <input
@@ -322,7 +367,7 @@ function TimerPage() {
               </label>
 
               <label style={{ display: 'grid', gap: '7px' }}>
-                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                <span style={settingLabelStyle}>
                   Long break (minutes)
                 </span>
                 <input
@@ -341,7 +386,7 @@ function TimerPage() {
               </label>
 
               <label style={{ display: 'grid', gap: '7px' }}>
-                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                <span style={settingLabelStyle}>
                   Sessions before long break
                 </span>
                 <input
@@ -377,6 +422,11 @@ function TimerPage() {
   )
 }
 
+const settingLabelStyle = {
+  fontSize: '13px',
+  color: 'var(--color-text-muted)',
+}
+
 const settingInputStyle = {
   width: '100%',
   boxSizing: 'border-box' as const,
@@ -386,6 +436,21 @@ const settingInputStyle = {
   background: 'var(--color-background)',
   color: 'var(--color-text)',
   fontSize: '14px',
+}
+
+const secondaryButtonStyle = {
+  flex: 1,
+  display: 'flex',
+  justifyContent: 'center',
+  alignItems: 'center',
+  gap: '8px',
+  padding: '11px 16px',
+  borderRadius: '8px',
+  border: '1px solid var(--color-border)',
+  background: 'var(--color-surface)',
+  color: 'var(--color-text)',
+  cursor: 'pointer',
+  fontSize: '13px',
 }
 
 export default TimerPage

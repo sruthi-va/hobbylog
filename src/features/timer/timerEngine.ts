@@ -226,6 +226,59 @@ export function advancePomodoroPhase(
   }
 }
 
+
+export function startManualBreak(
+  state: TimerState,
+  settings: PomodoroSettings = DEFAULT_POMODORO_SETTINGS,
+  now: number = Date.now(),
+): TimerState {
+  if (state.mode !== 'pomodoro' || state.phase !== 'focus') {
+    return state
+  }
+
+  const nextPhase: PomodoroPhase = 'shortBreak'
+  const durationMs = getPhaseDurationMs(nextPhase, settings)
+
+  return {
+    ...state,
+    phase: nextPhase,
+    status: 'running',
+    durationMs,
+    remainingMs: durationMs,
+    accumulatedMs: 0,
+    startedAt: now,
+    endsAt: now + durationMs,
+    hobbyId: null,
+  }
+}
+
+
+export function skipBreakToFocus(
+  state: TimerState,
+  settings: PomodoroSettings = DEFAULT_POMODORO_SETTINGS,
+): TimerState {
+  if (
+    state.mode !== 'pomodoro' ||
+    state.phase === 'focus'
+  ) {
+    return state
+  }
+
+  const durationMs = getPhaseDurationMs('focus', settings)
+
+  return {
+    ...state,
+    phase: 'focus',
+    status: 'idle',
+    durationMs,
+    remainingMs: durationMs,
+    accumulatedMs: 0,
+    startedAt: null,
+    endsAt: null,
+    hobbyId: null,
+  }
+}
+
 export function formatTimerTime(milliseconds: number): string {
   const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000)
 
