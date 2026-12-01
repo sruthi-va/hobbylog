@@ -6,17 +6,23 @@ import {
   RotateCcw,
   ChevronDown,
   Clock,
+  Settings2,
 } from 'lucide-react'
 import {
   advancePomodoroPhase,
   createInitialTimerState,
   DEFAULT_POMODORO_SETTINGS,
+  getPhaseDurationMs,
   getTimerDisplayMs,
   startTimer,
   pauseTimer,
   formatTimerTime,
 } from './timerEngine'
-import type { TimerMode, TimerState } from './timerEngine'
+import type {
+  PomodoroSettings,
+  TimerMode,
+  TimerState,
+} from './timerEngine'
 import './TimerPage.css'
 
 function formatStopwatchTime(milliseconds: number): string {
@@ -34,8 +40,12 @@ function formatStopwatchTime(milliseconds: number): string {
 }
 
 function TimerPage() {
+  const [settings, setSettings] = useState<PomodoroSettings>(
+    DEFAULT_POMODORO_SETTINGS
+  )
+
   const [timer, setTimer] = useState<TimerState>(
-    () => createInitialTimerState('pomodoro')
+    () => createInitialTimerState('pomodoro', DEFAULT_POMODORO_SETTINGS)
   )
 
   const [displayTime, setDisplayTime] = useState(
@@ -57,22 +67,18 @@ function TimerPage() {
 
       if (timer.mode === 'pomodoro' && currentTime <= 0) {
         setTimer(
-          advancePomodoroPhase(
-            timer,
-            DEFAULT_POMODORO_SETTINGS,
-            Date.now(),
-          )
+          advancePomodoroPhase(timer, settings, Date.now())
         )
       }
     }, 250)
 
     return () => window.clearInterval(interval)
-  }, [timer])
+  }, [timer, settings])
 
   function handleModeChange(nextMode: TimerMode) {
     if (timer.status !== 'idle') return
 
-    const nextTimer = createInitialTimerState(nextMode)
+    const nextTimer = createInitialTimerState(nextMode, settings)
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
@@ -88,9 +94,46 @@ function TimerPage() {
   }
 
   function handleReset() {
-    const nextTimer = createInitialTimerState(mode)
+    const nextTimer = createInitialTimerState(mode, settings)
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
+  }
+
+  function handleSettingsChange(
+    setting: keyof PomodoroSettings,
+    value: number,
+  ) {
+    const nextSettings = {
+      ...settings,
+      [setting]: value,
+    }
+
+    setSettings(nextSettings)
+
+    setTimer((current) => {
+      if (current.mode !== 'pomodoro' || current.status !== 'idle') {
+        return current
+      }
+
+      const durationMs = getPhaseDurationMs(
+        current.phase,
+        nextSettings,
+      )
+
+      return {
+        ...current,
+        durationMs,
+        remainingMs: durationMs,
+      }
+    })
+
+    setDisplayTime((currentDisplay) => {
+      if (timer.mode !== 'pomodoro' || timer.status !== 'idle') {
+        return currentDisplay
+      }
+
+      return getPhaseDurationMs(timer.phase, nextSettings)
+    })
   }
 
   const formattedTime =
@@ -207,9 +250,142 @@ function TimerPage() {
             <RotateCcw size={18} />
           </button>
         </div>
+
+        {mode === 'pomodoro' && (
+          <details
+            style={{
+              marginTop: '28px',
+              borderTop: '1px solid var(--color-border)',
+              paddingTop: '18px',
+              textAlign: 'left',
+            }}
+          >
+            <summary
+              style={{
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                color: 'var(--color-text)',
+                fontWeight: 500,
+                fontSize: '14px',
+              }}
+            >
+              <Settings2 size={17} />
+              Pomodoro settings
+            </summary>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '1fr 1fr',
+                gap: '18px',
+                marginTop: '20px',
+              }}
+            >
+              <label style={{ display: 'grid', gap: '7px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                  Focus duration (minutes)
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  max="180"
+                  value={settings.focusMinutes}
+                  onChange={(event) =>
+                    handleSettingsChange(
+                      'focusMinutes',
+                      Math.min(180, Math.max(1, Number(event.target.value) || 1)),
+                    )
+                  }
+                  style={settingInputStyle}
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: '7px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                  Short break (minutes)
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  max="60"
+                  value={settings.shortBreakMinutes}
+                  onChange={(event) =>
+                    handleSettingsChange(
+                      'shortBreakMinutes',
+                      Math.min(60, Math.max(1, Number(event.target.value) || 1)),
+                    )
+                  }
+                  style={settingInputStyle}
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: '7px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                  Long break (minutes)
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  max="120"
+                  value={settings.longBreakMinutes}
+                  onChange={(event) =>
+                    handleSettingsChange(
+                      'longBreakMinutes',
+                      Math.min(120, Math.max(1, Number(event.target.value) || 1)),
+                    )
+                  }
+                  style={settingInputStyle}
+                />
+              </label>
+
+              <label style={{ display: 'grid', gap: '7px' }}>
+                <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>
+                  Sessions before long break
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  max="12"
+                  value={settings.sessionsUntilLongBreak}
+                  onChange={(event) =>
+                    handleSettingsChange(
+                      'sessionsUntilLongBreak',
+                      Math.min(12, Math.max(1, Number(event.target.value) || 1)),
+                    )
+                  }
+                  style={settingInputStyle}
+                />
+              </label>
+            </div>
+
+            <p
+              style={{
+                color: 'var(--color-text-muted)',
+                fontSize: '12px',
+                marginTop: '14px',
+              }}
+            >
+              Settings changes apply to the next phase. An active timer
+              keeps its current duration.
+            </p>
+          </details>
+        )}
       </div>
     </div>
   )
+}
+
+const settingInputStyle = {
+  width: '100%',
+  boxSizing: 'border-box' as const,
+  padding: '10px 12px',
+  borderRadius: '8px',
+  border: '1px solid var(--color-border)',
+  background: 'var(--color-background)',
+  color: 'var(--color-text)',
+  fontSize: '14px',
 }
 
 export default TimerPage
