@@ -1,12 +1,12 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getActiveHobbies } from '../hobbies/hobbyService'
 import type { Hobby } from '../../types/hobby'
+import { createSession } from './sessionService'
 import {
   Play,
   Pause,
   RotateCcw,
-  ChevronDown,
   Clock,
   Settings2,
   Coffee,
@@ -66,6 +66,7 @@ function TimerPage() {
 
   const [hobbies, setHobbies] = useState<Hobby[]>([])
   const [selectedHobbyId, setSelectedHobbyId] = useState('')
+  const sessionStartedAtRef = useRef<number | null>(null)
 
   const mode: TimerMode = timer.mode
 
@@ -113,10 +114,29 @@ function TimerPage() {
       ) {
         phaseCompleted = true
 
+        const now = Date.now()
+
+        // Save the completed focus session, never the break.
+        if (timer.phase === 'focus') {
+          const sessionStartedAt = sessionStartedAtRef.current
+
+          if (sessionStartedAt !== null && timer.hobbyId) {
+            void saveTrackedSession(
+              timer.hobbyId,
+              'pomodoro',
+              sessionStartedAt,
+              now,
+              timer.durationMs,
+            )
+          }
+
+          sessionStartedAtRef.current = null
+        }
+
         const advancedTimer = advancePomodoroPhase(
           timer,
           settings,
-          Date.now()
+          now
         )
 
         const nextTimer = {
@@ -125,6 +145,11 @@ function TimerPage() {
             advancedTimer.phase === 'focus'
               ? selectedHobbyId
               : null,
+        }
+
+        // The next focus phase starts automatically.
+        if (nextTimer.phase === 'focus') {
+          sessionStartedAtRef.current = now
         }
 
         setTimer(nextTimer)
@@ -159,6 +184,32 @@ function TimerPage() {
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
+  async function saveTrackedSession(
+    hobbyId: string,
+    sessionMode: TimerMode,
+    startedAt: number,
+    endedAt: number,
+    durationMs: number,
+  ) {
+    if (!hobbyId || durationMs < 1000) {
+      return
+    }
+
+    try {
+      await createSession({
+        hobbyId,
+        mode: sessionMode,
+        startedAt: new Date(startedAt).toISOString(),
+        endedAt: new Date(endedAt).toISOString(),
+        durationMs,
+      })
+
+      console.log('Session saved successfully.')
+    } catch (error) {
+      console.error('Failed to save session:', error)
+    }
+  }
+
   async function handleStartPause() {
     const isStarting = timer.status !== 'running'
 
@@ -179,6 +230,14 @@ function TimerPage() {
       }
     }
 
+    if (
+      isStarting &&
+      timer.status === 'idle' &&
+      (timer.mode === 'stopwatch' || timer.phase === 'focus')
+    ) {
+      sessionStartedAtRef.current = Date.now()
+    }
+
     const nextTimer =
       timer.status === 'running'
         ? pauseTimer(timer)
@@ -195,12 +254,55 @@ function TimerPage() {
   }
 
   function handleReset() {
+    const now = Date.now()
+
+    if (timer.mode === 'stopwatch') {
+      const sessionStartedAt = sessionStartedAtRef.current
+      const elapsedMs = getTimerDisplayMs(timer)
+
+      if (
+        sessionStartedAt !== null &&
+        timer.hobbyId &&
+        elapsedMs > 0
+      ) {
+        void saveTrackedSession(
+          timer.hobbyId,
+          'stopwatch',
+          sessionStartedAt,
+          now,
+          elapsedMs,
+        )
+      }
+    }
+
+    sessionStartedAtRef.current = null
+
     const nextTimer = createInitialTimerState(mode, settings)
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
   function handleManualBreak() {
+    const now = Date.now()
+
+    if (timer.phase === 'focus' && timer.status === 'running') {
+      const remainingMs = getTimerDisplayMs(timer)
+      const trackedMs = timer.durationMs - remainingMs
+      const sessionStartedAt = sessionStartedAtRef.current
+
+      if (sessionStartedAt !== null && timer.hobbyId) {
+        void saveTrackedSession(
+          timer.hobbyId,
+          'pomodoro',
+          sessionStartedAt,
+          now,
+          trackedMs,
+        )
+      }
+    }
+
+    sessionStartedAtRef.current = null
+
     const nextTimer = startManualBreak(timer, settings)
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
