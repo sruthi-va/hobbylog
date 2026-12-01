@@ -8,11 +8,12 @@ import {
   Clock,
 } from 'lucide-react'
 import {
+  advancePomodoroPhase,
   createInitialTimerState,
+  DEFAULT_POMODORO_SETTINGS,
   getTimerDisplayMs,
   startTimer,
   pauseTimer,
-  resetTimer,
   formatTimerTime,
 } from './timerEngine'
 import type { TimerMode, TimerState } from './timerEngine'
@@ -54,16 +55,14 @@ function TimerPage() {
 
       setDisplayTime(currentTime)
 
-      // For now, stop the countdown when it reaches zero.
-      // Automatic Pomodoro transitions will be added next.
       if (timer.mode === 'pomodoro' && currentTime <= 0) {
-        setTimer((current) => ({
-          ...current,
-          status: 'idle',
-          remainingMs: 0,
-          startedAt: null,
-          endsAt: null,
-        }))
+        setTimer(
+          advancePomodoroPhase(
+            timer,
+            DEFAULT_POMODORO_SETTINGS,
+            Date.now(),
+          )
+        )
       }
     }, 250)
 
@@ -73,19 +72,25 @@ function TimerPage() {
   function handleModeChange(nextMode: TimerMode) {
     if (timer.status !== 'idle') return
 
-    setTimer(createInitialTimerState(nextMode))
+    const nextTimer = createInitialTimerState(nextMode)
+    setTimer(nextTimer)
+    setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
   function handleStartPause() {
-    if (timer.status === 'running') {
-      setTimer(pauseTimer(timer))
-    } else {
-      setTimer(startTimer(timer))
-    }
+    const nextTimer =
+      timer.status === 'running'
+        ? pauseTimer(timer)
+        : startTimer(timer)
+
+    setTimer(nextTimer)
+    setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
   function handleReset() {
-    setTimer(createInitialTimerState(mode))
+    const nextTimer = createInitialTimerState(mode)
+    setTimer(nextTimer)
+    setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
   const formattedTime =
@@ -93,10 +98,19 @@ function TimerPage() {
       ? formatTimerTime(displayTime)
       : formatStopwatchTime(displayTime)
 
-  const isComplete =
-    mode === 'pomodoro' &&
-    timer.status === 'idle' &&
-    timer.remainingMs === 0
+  const phaseLabel =
+    timer.phase === 'focus'
+      ? 'FOCUS SESSION'
+      : timer.phase === 'shortBreak'
+        ? 'SHORT BREAK'
+        : 'LONG BREAK'
+
+  const phaseDescription =
+    timer.phase === 'focus'
+      ? 'Time to focus on your hobby.'
+      : timer.phase === 'shortBreak'
+        ? 'Take a short break and recharge.'
+        : 'Take a longer break. You earned it.'
 
   return (
     <div className="timer-page">
@@ -128,9 +142,7 @@ function TimerPage() {
           <div className="timer-icon">
             <Clock size={20} />
             <span>
-              {mode === 'pomodoro'
-                ? 'FOCUS SESSION'
-                : 'STOPWATCH'}
+              {mode === 'pomodoro' ? phaseLabel : 'STOPWATCH'}
             </span>
           </div>
 
@@ -139,14 +151,16 @@ function TimerPage() {
           </div>
 
           <p>
-            {isComplete
-              ? 'Focus session complete!'
-              : timer.status === 'paused'
-                ? 'Timer paused.'
-                : mode === 'pomodoro'
-                  ? 'Time to focus on your hobby.'
-                  : 'Track your time without a preset limit.'}
+            {mode === 'pomodoro'
+              ? phaseDescription
+              : 'Track your time without a preset limit.'}
           </p>
+
+          {mode === 'pomodoro' && (
+            <p className="timer-note">
+              Completed focus sessions: {timer.completedFocusSessions}
+            </p>
+          )}
         </div>
 
         <div className="timer-hobby-select">
@@ -166,7 +180,6 @@ function TimerPage() {
           <button
             className="timer-start-button"
             onClick={handleStartPause}
-            disabled={isComplete}
           >
             {timer.status === 'running' ? (
               <>
@@ -186,8 +199,7 @@ function TimerPage() {
             onClick={handleReset}
             disabled={
               timer.status === 'idle' &&
-              displayTime ===
-                (mode === 'pomodoro' ? 25 * 60 * 1000 : 0)
+              displayTime === timer.durationMs
             }
             aria-label="Reset timer"
             title="Reset timer"
@@ -195,12 +207,6 @@ function TimerPage() {
             <RotateCcw size={18} />
           </button>
         </div>
-
-        {isComplete && (
-          <p className="timer-note">
-            Your focus timer has reached zero. Automatic break transitions are coming next.
-          </p>
-        )}
       </div>
     </div>
   )

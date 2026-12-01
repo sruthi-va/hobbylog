@@ -16,22 +16,12 @@ export interface TimerState {
   mode: TimerMode
   status: TimerStatus
   phase: PomodoroPhase
-
-  // Duration and remaining time are stored in milliseconds.
   durationMs: number
   remainingMs: number
-
-  // Stopwatch time accumulated before the current run.
   accumulatedMs: number
-
-  // Timestamps used to calculate time accurately.
   startedAt: number | null
   endsAt: number | null
-
-  // Number of completed focus sessions.
   completedFocusSessions: number
-
-  // The hobby associated with this timer.
   hobbyId: string | null
 }
 
@@ -194,6 +184,45 @@ export function getPhaseDurationMs(
 
     case 'longBreak':
       return settings.longBreakMinutes * 60 * 1000
+  }
+}
+
+export function advancePomodoroPhase(
+  state: TimerState,
+  settings: PomodoroSettings = DEFAULT_POMODORO_SETTINGS,
+  now: number = Date.now(),
+): TimerState {
+  if (state.mode !== 'pomodoro') {
+    return state
+  }
+
+  let nextPhase: PomodoroPhase
+  let completedFocusSessions = state.completedFocusSessions
+
+  if (state.phase === 'focus') {
+    completedFocusSessions += 1
+
+    nextPhase =
+      completedFocusSessions % settings.sessionsUntilLongBreak === 0
+        ? 'longBreak'
+        : 'shortBreak'
+  } else {
+    nextPhase = 'focus'
+  }
+
+  const durationMs = getPhaseDurationMs(nextPhase, settings)
+
+  return {
+    ...state,
+    phase: nextPhase,
+    status: 'running',
+    durationMs,
+    remainingMs: durationMs,
+    startedAt: now,
+    endsAt: now + durationMs,
+    accumulatedMs: 0,
+    completedFocusSessions,
+    hobbyId: nextPhase === 'focus' ? state.hobbyId : null,
   }
 }
 
