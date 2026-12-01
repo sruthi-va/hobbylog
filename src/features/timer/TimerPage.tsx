@@ -28,6 +28,11 @@ import type {
   TimerState,
 } from './timerEngine'
 import './TimerPage.css'
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from '@tauri-apps/plugin-notification'
 
 function formatStopwatchTime(milliseconds: number): string {
   const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000)
@@ -65,14 +70,44 @@ function TimerPage() {
     }
 
     const interval = window.setInterval(() => {
+      let phaseCompleted = false
       const currentTime = getTimerDisplayMs(timer)
 
       setDisplayTime(currentTime)
 
-      if (timer.mode === 'pomodoro' && currentTime <= 0) {
-        setTimer(
-          advancePomodoroPhase(timer, settings, Date.now())
+      if (
+        timer.mode === 'pomodoro' &&
+        currentTime <= 0 &&
+        !phaseCompleted
+      ) {
+        phaseCompleted = true
+
+        const nextTimer = advancePomodoroPhase(
+          timer,
+          settings,
+          Date.now()
         )
+
+        setTimer(nextTimer)
+
+        const notificationTitle =
+          nextTimer.phase === 'focus'
+            ? 'Break finished!'
+            : nextTimer.phase === 'longBreak'
+              ? 'Focus session complete!'
+              : 'Focus session complete!'
+
+        const notificationBody =
+          nextTimer.phase === 'focus'
+            ? 'Time to get back to your hobby.'
+            : nextTimer.phase === 'longBreak'
+              ? 'Great work! Take a longer break.'
+              : 'Great work! Take a short break.'
+
+        sendNotification({
+          title: notificationTitle,
+          body: notificationBody,
+        })
       }
     }, 250)
 
@@ -87,7 +122,20 @@ function TimerPage() {
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
-  function handleStartPause() {
+  async function handleStartPause() {
+    if (timer.status !== 'running' && timer.mode === 'pomodoro') {
+      let permissionGranted = await isPermissionGranted()
+
+      if (!permissionGranted) {
+        const permission = await requestPermission()
+        permissionGranted = permission === 'granted'
+      }
+
+      if (!permissionGranted) {
+        console.warn('Desktop notification permission was not granted.')
+      }
+    }
+
     const nextTimer =
       timer.status === 'running'
         ? pauseTimer(timer)
