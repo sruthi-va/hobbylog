@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from 'react'
+import { getActiveHobbies } from '../hobbies/hobbyService'
+import type { Hobby } from '../../types/hobby'
 import {
   Play,
   Pause,
@@ -48,6 +50,7 @@ function formatStopwatchTime(milliseconds: number): string {
   ].join(':')
 }
 
+
 function TimerPage() {
   const [settings, setSettings] = useState<PomodoroSettings>(
     DEFAULT_POMODORO_SETTINGS
@@ -61,16 +64,44 @@ function TimerPage() {
     () => getTimerDisplayMs(timer)
   )
 
+  const [hobbies, setHobbies] = useState<Hobby[]>([])
+  const [selectedHobbyId, setSelectedHobbyId] = useState('')
+
   const mode: TimerMode = timer.mode
 
+  // Load active hobbies from the database.
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadHobbies() {
+      try {
+        const activeHobbies = await getActiveHobbies()
+
+        if (!cancelled) {
+          setHobbies(activeHobbies)
+        }
+      } catch (error) {
+        console.error('Failed to load hobbies:', error)
+      }
+    }
+
+    loadHobbies()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Update the timer and handle Pomodoro phase transitions.
   useEffect(() => {
     if (timer.status !== 'running') {
       setDisplayTime(getTimerDisplayMs(timer))
       return
     }
 
+    let phaseCompleted = false
+
     const interval = window.setInterval(() => {
-      let phaseCompleted = false
       const currentTime = getTimerDisplayMs(timer)
 
       setDisplayTime(currentTime)
@@ -82,20 +113,26 @@ function TimerPage() {
       ) {
         phaseCompleted = true
 
-        const nextTimer = advancePomodoroPhase(
+        const advancedTimer = advancePomodoroPhase(
           timer,
           settings,
           Date.now()
         )
+
+        const nextTimer = {
+          ...advancedTimer,
+          hobbyId:
+            advancedTimer.phase === 'focus'
+              ? selectedHobbyId
+              : null,
+        }
 
         setTimer(nextTimer)
 
         const notificationTitle =
           nextTimer.phase === 'focus'
             ? 'Break finished!'
-            : nextTimer.phase === 'longBreak'
-              ? 'Focus session complete!'
-              : 'Focus session complete!'
+            : 'Focus session complete!'
 
         const notificationBody =
           nextTimer.phase === 'focus'
@@ -112,7 +149,7 @@ function TimerPage() {
     }, 250)
 
     return () => window.clearInterval(interval)
-  }, [timer, settings])
+  }, [timer, settings, selectedHobbyId])
 
   function handleModeChange(nextMode: TimerMode) {
     if (timer.status !== 'idle') return
@@ -123,7 +160,13 @@ function TimerPage() {
   }
 
   async function handleStartPause() {
-    if (timer.status !== 'running' && timer.mode === 'pomodoro') {
+    const isStarting = timer.status !== 'running'
+
+    if (isStarting && !selectedHobbyId) {
+      return
+    }
+
+    if (isStarting && timer.mode === 'pomodoro') {
       let permissionGranted = await isPermissionGranted()
 
       if (!permissionGranted) {
@@ -139,7 +182,13 @@ function TimerPage() {
     const nextTimer =
       timer.status === 'running'
         ? pauseTimer(timer)
-        : startTimer(timer)
+        : startTimer({
+            ...timer,
+            hobbyId:
+              timer.mode === 'stopwatch' || timer.phase === 'focus'
+                ? selectedHobbyId
+                : null,
+          })
 
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
@@ -273,20 +322,34 @@ function TimerPage() {
         <div className="timer-hobby-select">
           <label htmlFor="hobby-select">Choose a hobby</label>
 
-          <button
+          <select
             id="hobby-select"
             className="hobby-select-button"
-            disabled
+            value={selectedHobbyId}
+            onChange={(event) => setSelectedHobbyId(event.target.value)}
+            disabled={timer.status !== 'idle'}
           >
-            <span>Select a hobby...</span>
-            <ChevronDown size={18} />
-          </button>
+            <option value="">Select a hobby...</option>
+
+            {hobbies.map((hobby) => (
+              <option key={hobby.id} value={hobby.id}>
+                {hobby.name}
+              </option>
+            ))}
+          </select>
+
+          {hobbies.length === 0 && (
+            <p className="timer-note">
+              Create a hobby first to start tracking time.
+            </p>
+          )}
         </div>
 
         <div className="timer-controls">
           <button
             className="timer-start-button"
             onClick={handleStartPause}
+            disabled={timer.status !== 'running' && !selectedHobbyId}
           >
             {timer.status === 'running' ? (
               <>
@@ -469,6 +532,7 @@ function TimerPage() {
     </div>
   )
 }
+
 
 const settingLabelStyle = {
   fontSize: '13px',
