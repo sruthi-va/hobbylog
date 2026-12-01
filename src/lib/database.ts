@@ -50,4 +50,14 @@ export async function initializeDatabase(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_sessions_started_at
     ON sessions(started_at)
   `)
+
+
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS timer_state (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      state_json TEXT NOT NULL,
+      saved_at TEXT NOT NULL
+    )
+  `)
+
 }
