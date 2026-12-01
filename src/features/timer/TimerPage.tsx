@@ -4,6 +4,10 @@ import { getActiveHobbies } from '../hobbies/hobbyService'
 import type { Hobby } from '../../types/hobby'
 import { createSession } from './sessionService'
 import {
+  getSavedTimerState,
+  saveTimerState,
+} from './timerStateService'
+import {
   Play,
   Pause,
   RotateCcw,
@@ -66,6 +70,7 @@ function TimerPage() {
 
   const [hobbies, setHobbies] = useState<Hobby[]>([])
   const [selectedHobbyId, setSelectedHobbyId] = useState('')
+  const [hasRestoredTimer, setHasRestoredTimer] = useState(false)
   const sessionStartedAtRef = useRef<number | null>(null)
 
   const mode: TimerMode = timer.mode
@@ -92,6 +97,56 @@ function TimerPage() {
       cancelled = true
     }
   }, [])
+
+
+  // Restore the saved timer when the app opens.
+  useEffect(() => {
+    let cancelled = false
+
+    async function restoreTimer() {
+      try {
+        const savedState = await getSavedTimerState()
+
+        if (cancelled) return
+
+        if (savedState) {
+          setSettings(savedState.settings)
+          setTimer(savedState.timer)
+          setSelectedHobbyId(savedState.selectedHobbyId)
+          sessionStartedAtRef.current = savedState.sessionStartedAt
+          setDisplayTime(getTimerDisplayMs(savedState.timer))
+        }
+      } catch (error) {
+        console.error('Failed to restore timer:', error)
+      } finally {
+        if (!cancelled) {
+          setHasRestoredTimer(true)
+        }
+      }
+    }
+
+    void restoreTimer()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+
+  // Save timer state whenever its important values change.
+  useEffect(() => {
+    if (!hasRestoredTimer) return
+
+    void saveTimerState({
+      timer,
+      settings,
+      selectedHobbyId,
+      sessionStartedAt: sessionStartedAtRef.current,
+    }).catch((error) => {
+      console.error('Failed to persist timer state:', error)
+    })
+  }, [timer, settings, selectedHobbyId, hasRestoredTimer])
+
 
   // Update the timer and handle Pomodoro phase transitions.
   useEffect(() => {
