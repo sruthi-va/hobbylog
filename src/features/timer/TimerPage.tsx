@@ -308,26 +308,34 @@ function TimerPage() {
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
 
+
   function handleReset() {
     const now = Date.now()
+    const sessionStartedAt = sessionStartedAtRef.current
+
+    let trackedMs = 0
 
     if (timer.mode === 'stopwatch') {
-      const sessionStartedAt = sessionStartedAtRef.current
-      const elapsedMs = getTimerDisplayMs(timer)
+      trackedMs = getTimerDisplayMs(timer)
+    } else if (timer.phase === 'focus') {
+      trackedMs = Math.max(
+        0,
+        timer.durationMs - getTimerDisplayMs(timer),
+      )
+    }
 
-      if (
-        sessionStartedAt !== null &&
-        timer.hobbyId &&
-        elapsedMs > 0
-      ) {
-        void saveTrackedSession(
-          timer.hobbyId,
-          'stopwatch',
-          sessionStartedAt,
-          now,
-          elapsedMs,
-        )
-      }
+    if (
+      sessionStartedAt !== null &&
+      timer.hobbyId &&
+      trackedMs >= 1000
+    ) {
+      void saveTrackedSession(
+        timer.hobbyId,
+        timer.mode,
+        sessionStartedAt,
+        now,
+        trackedMs,
+      )
     }
 
     sessionStartedAtRef.current = null
@@ -336,6 +344,7 @@ function TimerPage() {
     setTimer(nextTimer)
     setDisplayTime(getTimerDisplayMs(nextTimer))
   }
+
 
   function handleManualBreak() {
     const now = Date.now()
