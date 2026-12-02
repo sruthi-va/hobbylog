@@ -90,3 +90,38 @@
     grid-template-columns: 1fr;
   }
 }
+
+.heatmap-year-navigation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.heatmap-year-navigation span {
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 42px;
+  text-align: center;
+}
+
+.heatmap-year-navigation button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-background);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.heatmap-year-navigation button:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.heatmap-year-navigation button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
