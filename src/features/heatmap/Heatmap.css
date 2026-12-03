@@ -87,29 +87,31 @@ button.heatmap-cell:focus-visible {
   outline-offset: 2px;
 }
 
+
 .heatmap-cell.intensity-0 {
   background: var(--color-background);
 }
 
 .heatmap-cell.intensity-1 {
-  background: #9be9a8;
-  border-color: #9be9a8;
+  background: #216e39;
+  border-color: #216e39;
 }
 
 .heatmap-cell.intensity-2 {
-  background: #40c463;
-  border-color: #40c463;
-}
-
-.heatmap-cell.intensity-3 {
   background: #30a14e;
   border-color: #30a14e;
 }
 
-.heatmap-cell.intensity-4 {
-  background: #216e39;
-  border-color: #216e39;
+.heatmap-cell.intensity-3 {
+  background: #40c463;
+  border-color: #40c463;
 }
+
+.heatmap-cell.intensity-4 {
+  background: #02eb40;
+  border-color: #02eb40;
+}
+
 
 .heatmap-footer {
   display: flex;

@@ -183,6 +183,27 @@ function DashboardPage() {
     (hobby) => hobby.id === mostTrackedHobbyId,
   )
 
+  const recentSessions = [...sessions]
+    .sort(
+      (a, b) =>
+        new Date(b.startedAt).getTime() -
+        new Date(a.startedAt).getTime(),
+    )
+    .slice(0, 5)
+
+
+  const hobbyBreakdown = hobbies
+    .map((hobby) => ({
+      ...hobby,
+      totalSeconds: hobbyTotals.get(hobby.id) ?? 0,
+    }))
+    .sort((a, b) => b.totalSeconds - a.totalSeconds)
+
+  const maximumHobbySeconds = Math.max(
+    0,
+    ...hobbyBreakdown.map((hobby) => hobby.totalSeconds),
+  )
+
 
   const today = new Date(
     now.getFullYear(),
@@ -495,22 +516,141 @@ function DashboardPage() {
         </div>
       </section>
 
+
       <section className="dashboard-section">
         <div className="section-heading">
-          <h2>Your hobbies</h2>
-          <span>{hobbies.length} hobbies</span>
+          <h2>Recent sessions</h2>
+          <span>Last {recentSessions.length} sessions</span>
         </div>
 
         <div className="dashboard-panel">
-          {hobbies.length > 0 ? (
-            <p>
-              You currently have {hobbies.length} active hobbies.
-            </p>
+          {recentSessions.length > 0 ? (
+            <div style={{ display: 'grid', gap: '14px' }}>
+              {recentSessions.map((session) => {
+                const hobby = hobbies.find(
+                  (item) => item.id === session.hobbyId,
+                )
+
+                return (
+                  <div
+                    key={session.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '12px',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div>
+                      <strong>
+                        {hobby?.name ?? 'Unknown hobby'}
+                      </strong>
+
+                      <p
+                        style={{
+                          margin: '4px 0 0',
+                          color: 'var(--color-text-muted)',
+                          fontSize: '12px',
+                        }}
+                      >
+                        {new Date(session.startedAt).toLocaleDateString(
+                          undefined,
+                          {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          },
+                        )}
+                        {' · '}
+                        {session.mode === 'pomodoro'
+                          ? 'Pomodoro'
+                          : 'Stopwatch'}
+                      </p>
+                    </div>
+
+                    <strong>
+                      {formatDuration(session.durationSeconds)}
+                    </strong>
+                  </div>
+                )
+              })}
+            </div>
           ) : (
-            <p>Your tracked hobbies will appear here.</p>
+            <p>No sessions tracked yet. Start your first session!</p>
           )}
         </div>
       </section>
+
+
+
+      <section className="dashboard-section">
+        <div className="section-heading">
+          <h2>Hobby breakdown</h2>
+          <span>{hobbies.length} active hobbies</span>
+        </div>
+
+        <div className="dashboard-panel">
+          {hobbyBreakdown.length > 0 ? (
+            <div style={{ display: 'grid', gap: '20px' }}>
+              {hobbyBreakdown.map((hobby) => {
+                const percentage = maximumHobbySeconds > 0
+                  ? (hobby.totalSeconds / maximumHobbySeconds) * 100
+                  : 0
+
+                return (
+                  <div key={hobby.id}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: '12px',
+                        marginBottom: '8px',
+                      }}
+                    >
+                      <strong>{hobby.name}</strong>
+
+                      <span
+                        style={{
+                          color: 'var(--color-text-muted)',
+                          fontSize: '13px',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {formatDuration(hobby.totalSeconds)}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        height: '9px',
+                        width: '100%',
+                        background: 'var(--color-border)',
+                        borderRadius: '10px',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${percentage}%`,
+                          backgroundColor: hobby.color,
+                          borderRadius: '10px',
+                          transition: 'width 0.3s ease',
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          ) : (
+            <p>No hobbies available yet.</p>
+          )}
+        </div>
+      </section>
+
     </div>
   )
 }
