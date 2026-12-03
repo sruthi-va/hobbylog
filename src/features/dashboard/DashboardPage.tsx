@@ -5,7 +5,7 @@ import {
   Heart,
   TrendingUp,
   ChevronLeft,
-  ChevronRight,
+  ChevronRight, 
 } from 'lucide-react'
 import { getActiveHobbies } from '../hobbies/hobbyService'
 import { getSessions } from '../timer/sessionService'
@@ -14,23 +14,113 @@ import type { Session } from '../../types/session'
 import Heatmap from '../heatmap/Heatmap'
 import './DashboardPage.css'
 
-const summaryCards = [
-  {
-    label: 'Time this week',
-    value: '0h 00m',
-    icon: Clock,
-  },
-  {
-    label: 'Active hobbies',
-    value: '0',
-    icon: Heart,
-  },
-  {
-    label: 'Daily average',
-    value: '0m',
-    icon: TrendingUp,
-  },
-]
+function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+
+  if (hours === 0) return `${minutes}m`
+  return `${hours}h ${String(minutes).padStart(2, '0')}m`
+}
+
+function getStartOfWeek(date: Date): Date {
+  const start = new Date(date)
+  const daysSinceMonday = (start.getDay() + 6) % 7
+
+  start.setDate(start.getDate() - daysSinceMonday)
+  start.setHours(0, 0, 0, 0)
+
+  return start
+}
+
+
+
+
+function getSessionsForDay(
+  sessions: Session[],
+  dateKey: string,
+) {
+  const [year, month, day] = dateKey.split('-').map(Number)
+
+  const dayStart = new Date(year, month - 1, day)
+  const dayEnd = new Date(dayStart)
+  dayEnd.setDate(dayEnd.getDate() + 1)
+
+  return sessions.flatMap((session) => {
+    const sessionStart = new Date(session.startedAt).getTime()
+    const sessionEnd = new Date(session.endedAt).getTime()
+
+    if (
+      !Number.isFinite(sessionStart) ||
+      !Number.isFinite(sessionEnd) ||
+      sessionEnd <= sessionStart
+    ) {
+      return []
+    }
+
+    const overlapStart = Math.max(
+      sessionStart,
+      dayStart.getTime(),
+    )
+    const overlapEnd = Math.min(
+      sessionEnd,
+      dayEnd.getTime(),
+    )
+
+    if (overlapEnd <= overlapStart) return []
+
+    return [{
+      ...session,
+      dailyDurationSeconds: Math.floor(
+        (overlapEnd - overlapStart) / 1000,
+      ),
+      dailyStart: new Date(overlapStart).toLocaleTimeString(
+        undefined,
+        { hour: 'numeric', minute: '2-digit' },
+      ),
+      dailyEnd: new Date(overlapEnd).toLocaleTimeString(
+        undefined,
+        { hour: 'numeric', minute: '2-digit' },
+      ),
+    }]
+  })
+}
+
+
+function getTrackedSecondsInRange(
+  sessions: Session[],
+  rangeStart: Date,
+  rangeEnd: Date,
+): number {
+  return sessions.reduce((total, session) => {
+    const sessionStart = new Date(session.startedAt).getTime()
+    const sessionEnd = new Date(session.endedAt).getTime()
+
+    if (
+      !Number.isFinite(sessionStart) ||
+      !Number.isFinite(sessionEnd) ||
+      sessionEnd <= sessionStart
+    ) {
+      return total
+    }
+
+    const overlapStart = Math.max(
+      sessionStart,
+      rangeStart.getTime(),
+    )
+    const overlapEnd = Math.min(
+      sessionEnd,
+      rangeEnd.getTime(),
+    )
+
+    if (overlapEnd <= overlapStart) return total
+
+    return total + Math.floor(
+      (overlapEnd - overlapStart) / 1000,
+    )
+  }, 0)
+}
+
+
 
 function DashboardPage() {
   const [sessions, setSessions] = useState<Session[]>([])
@@ -42,7 +132,126 @@ function DashboardPage() {
   const [selectedYear, setSelectedYear] = useState(
     new Date().getFullYear(),
   )
-  const currentYear = new Date().getFullYear()
+  const now = new Date()
+  const currentYear = now.getFullYear()
+
+  const weekStart = getStartOfWeek(now)
+  const monthStart = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1,
+  )
+
+  const yearStart = new Date(
+    now.getFullYear(),
+    0,
+    1,
+  )
+
+  const weeklySeconds = getTrackedSecondsInRange(
+    sessions,
+    weekStart,
+    now,
+  )
+
+  const monthlySeconds = getTrackedSecondsInRange(
+    sessions,
+    monthStart,
+    now,
+  )
+
+  const yearlySeconds = getTrackedSecondsInRange(
+    sessions,
+    yearStart,
+    now,
+  )
+
+
+  const hobbyTotals = sessions.reduce((totals, session) => {
+    totals.set(
+      session.hobbyId,
+      (totals.get(session.hobbyId) ?? 0) + session.durationSeconds,
+    )
+
+    return totals
+  }, new Map<string, number>())
+
+  const mostTrackedHobbyId = [...hobbyTotals.entries()]
+    .sort((a, b) => b[1] - a[1])[0]?.[0]
+
+  const mostTrackedHobby = hobbies.find(
+    (hobby) => hobby.id === mostTrackedHobbyId,
+  )
+
+
+  const today = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+  )
+
+  const elapsedDays = Math.round(
+    (
+      Date.UTC(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate(),
+      ) -
+      Date.UTC(
+        weekStart.getFullYear(),
+        weekStart.getMonth(),
+        weekStart.getDate(),
+      )
+    ) / 86_400_000,
+  ) + 1
+
+  const dailyAverageSeconds = Math.floor(
+    weeklySeconds / elapsedDays,
+  )
+
+
+  const selectedDaySessions = selectedDate
+    ? getSessionsForDay(sessions, selectedDate)
+    : []
+
+  const selectedDayTotalSeconds = selectedDaySessions.reduce(
+    (total, session) => total + session.dailyDurationSeconds,
+    0,
+  )
+
+
+  const summaryCards = [
+    {
+      label: 'Time this week',
+      value: formatDuration(weeklySeconds),
+      icon: Clock,
+    },
+    {
+      label: 'Time this month',
+      value: formatDuration(monthlySeconds),
+      icon: Clock,
+    },
+    {
+      label: 'Time this year',
+      value: formatDuration(yearlySeconds),
+      icon: TrendingUp,
+    },
+    {
+      label: 'Active hobbies',
+      value: String(hobbies.length),
+      icon: Heart,
+    },
+    {
+      label: 'Daily average',
+      value: formatDuration(dailyAverageSeconds),
+      icon: TrendingUp,
+    },
+    {
+      label: 'Most-tracked hobby',
+      value: mostTrackedHobby?.name ?? 'None yet',
+      icon: Heart,
+    },
+  ]
 
   useEffect(() => {
     let cancelled = false
@@ -125,7 +334,9 @@ function DashboardPage() {
             <button
               type="button"
               onClick={() => {
-                setSelectedYear((year) => Math.min(year + 1, currentYear))
+                setSelectedYear((year) =>
+                  Math.min(year + 1, currentYear),
+                )
                 setSelectedDate(null)
               }}
               disabled={selectedYear >= currentYear}
@@ -174,26 +385,111 @@ function DashboardPage() {
                 onDayClick={handleDayClick}
               />
 
+
               {selectedDate && (
-                <p
+                <div
+                  className="selected-day-details"
                   style={{
-                    marginTop: '16px',
-                    textAlign: 'center',
-                    color: 'var(--color-text-muted)',
-                    fontSize: '13px',
+                    marginTop: '24px',
+                    padding: '18px',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '10px',
                   }}
                 >
-                  Selected date:{' '}
-                  {new Date(
-                    `${selectedDate}T00:00:00`,
-                  ).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    month: 'long',
-                    day: 'numeric',
-                    year: 'numeric',
-                  })}
-                </p>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '8px',
+                      marginBottom: '16px',
+                    }}
+                  >
+                    <div>
+                      <h3 style={{ margin: 0 }}>
+                        {new Date(
+                          `${selectedDate}T00:00:00`,
+                        ).toLocaleDateString(undefined, {
+                          weekday: 'long',
+                          month: 'long',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </h3>
+
+                      <p
+                        style={{
+                          margin: '5px 0 0',
+                          color: 'var(--color-text-muted)',
+                          fontSize: '13px',
+                        }}
+                      >
+                        {formatDuration(selectedDayTotalSeconds)} tracked
+                      </p>
+                    </div>
+                  </div>
+
+                  {selectedDaySessions.length > 0 ? (
+                    <div style={{ display: 'grid', gap: '12px' }}>
+                      {selectedDaySessions.map((session) => {
+                        const hobby = hobbies.find(
+                          (item) => item.id === session.hobbyId,
+                        )
+
+                        return (
+                          <div
+                            key={session.id}
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              gap: '12px',
+                              padding: '12px',
+                              borderRadius: '8px',
+                              background: 'var(--color-background)',
+                            }}
+                          >
+                            <div>
+                              <strong>
+                                {hobby?.name ?? 'Unknown hobby'}
+                              </strong>
+
+                              <p
+                                style={{
+                                  margin: '4px 0 0',
+                                  color: 'var(--color-text-muted)',
+                                  fontSize: '12px',
+                                }}
+                              >
+                                {session.dailyStart} – {session.dailyEnd}
+                                {' · '}
+                                {session.mode === 'pomodoro'
+                                  ? 'Pomodoro'
+                                  : 'Stopwatch'}
+                              </p>
+                            </div>
+
+                            <strong style={{ whiteSpace: 'nowrap' }}>
+                              {formatDuration(session.dailyDurationSeconds)}
+                            </strong>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <p
+                      style={{
+                        color: 'var(--color-text-muted)',
+                        fontSize: '13px',
+                      }}
+                    >
+                      No activity tracked on this day.
+                    </p>
+                  )}
+                </div>
               )}
+
             </div>
           )}
         </div>

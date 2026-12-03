@@ -125,3 +125,7 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+
+.dashboard-summary {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
