@@ -13,6 +13,16 @@ import type { Hobby } from '../../types/hobby'
 import type { Session } from '../../types/session'
 import Heatmap from '../heatmap/Heatmap'
 import './DashboardPage.css'
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Cell,
+} from 'recharts'
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
@@ -198,11 +208,6 @@ function DashboardPage() {
       totalSeconds: hobbyTotals.get(hobby.id) ?? 0,
     }))
     .sort((a, b) => b.totalSeconds - a.totalSeconds)
-
-  const maximumHobbySeconds = Math.max(
-    0,
-    ...hobbyBreakdown.map((hobby) => hobby.totalSeconds),
-  )
 
 
   const today = new Date(
@@ -584,72 +589,82 @@ function DashboardPage() {
 
 
 
+
       <section className="dashboard-section">
         <div className="section-heading">
-          <h2>Hobby breakdown</h2>
+          <h2>Hobby comparison</h2>
           <span>{hobbies.length} active hobbies</span>
         </div>
 
         <div className="dashboard-panel">
           {hobbyBreakdown.length > 0 ? (
-            <div style={{ display: 'grid', gap: '20px' }}>
-              {hobbyBreakdown.map((hobby) => {
-                const percentage = maximumHobbySeconds > 0
-                  ? (hobby.totalSeconds / maximumHobbySeconds) * 100
-                  : 0
+            <ResponsiveContainer
+              width="100%"
+              height={Math.max(260, hobbyBreakdown.length * 65)}
+            >
+              <BarChart
+                data={hobbyBreakdown}
+                layout="vertical"
+                margin={{ top: 5, right: 25, bottom: 5, left: 10 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  horizontal={false}
+                  stroke="var(--color-border)"
+                />
 
-                return (
-                  <div key={hobby.id}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '12px',
-                        marginBottom: '8px',
-                      }}
-                    >
-                      <strong>{hobby.name}</strong>
+                <XAxis
+                  type="number"
+                  tickFormatter={formatDuration}
+                  stroke="var(--color-text-muted)"
+                  fontSize={12}
+                />
 
-                      <span
-                        style={{
-                          color: 'var(--color-text-muted)',
-                          fontSize: '13px',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {formatDuration(hobby.totalSeconds)}
-                      </span>
-                    </div>
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  width={110}
+                  stroke="var(--color-text-muted)"
+                  fontSize={12}
+                />
 
-                    <div
-                      style={{
-                        height: '9px',
-                        width: '100%',
-                        background: 'var(--color-border)',
-                        borderRadius: '10px',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: '100%',
-                          width: `${percentage}%`,
-                          backgroundColor: hobby.color,
-                          borderRadius: '10px',
-                          transition: 'width 0.3s ease',
-                        }}
-                      />
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                <Tooltip
+                  formatter={(value) => [
+                    formatDuration(Number(value)),
+                    'Tracked',
+                  ]}
+                  contentStyle={{
+                    backgroundColor: 'var(--color-panel)',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: '8px',
+                    color: 'var(--color-text)',
+                  }}
+                  labelStyle={{
+                    color: 'var(--color-text)',
+                  }}
+                />
+
+                <Bar
+                  dataKey="totalSeconds"
+                  name="Tracked time"
+                  radius={[0, 6, 6, 0]}
+                  barSize={28}
+                >
+                  {hobbyBreakdown.map((hobby) => (
+                    <Cell
+                      key={hobby.id}
+                      fill={hobby.color}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           ) : (
             <p>No hobbies available yet.</p>
           )}
         </div>
       </section>
+
 
     </div>
   )
