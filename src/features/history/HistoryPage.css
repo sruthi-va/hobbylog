@@ -449,3 +449,35 @@
   margin-right: auto;
   color: #e06c75 !important;
 }
+
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.history-create-button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--color-accent);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.history-create-button:hover {
+  opacity: 0.9;
+}
+
+@media (max-width: 500px) {
+  .history-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

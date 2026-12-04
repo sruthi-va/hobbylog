@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import {
   getSessions,
+  createSession,
   updateSession,
   deleteSession,
 } from '../timer/sessionService'
@@ -15,6 +16,7 @@ import { getAllHobbies } from '../hobbies/hobbyService'
 import type { Session } from '../../types/session'
 import type { Hobby } from '../../types/hobby'
 import './HistoryPage.css'
+
 
 function formatDuration(seconds: number): string {
   const hours = Math.floor(seconds / 3600)
@@ -61,6 +63,30 @@ function toDateTimeLocal(dateString: string): string {
     .toISOString()
     .slice(0, 16)
 }
+
+
+function formatDateTimeForInput(dateString: string): string {
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return ''
+
+  return date.toLocaleString('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
+function parseDateTimeInput(value: string): string {
+  const parsed = new Date(value)
+
+  if (Number.isNaN(parsed.getTime())) return ''
+
+  return parsed.toISOString()
+}
+
 
 
 function HistoryPage() {
@@ -121,6 +147,17 @@ function HistoryPage() {
     notes: '',
   })
 
+  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
+
+  const [createDraft, setCreateDraft] = useState({
+    hobbyId: '',
+    mode: 'stopwatch' as Session['mode'],
+    startedAt: '',
+    endedAt: '',
+    notes: '',
+  })
+
 
   function handleStartEditing(session: Session) {
     setEditDraft({
@@ -133,6 +170,62 @@ function HistoryPage() {
 
     setActionError('')
     setIsEditing(true)
+  }
+  
+
+  async function handleCreateSession() {
+    const parsedStart = parseDateTimeInput(createDraft.startedAt)
+    const parsedEnd = parseDateTimeInput(createDraft.endedAt)
+
+    const startMs = parsedStart ? Date.parse(parsedStart) : NaN
+    const endMs = parsedEnd ? Date.parse(parsedEnd) : NaN
+
+    if (
+      !createDraft.hobbyId ||
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      endMs <= startMs
+    ) {
+      setActionError(
+        'Choose a hobby and valid start and end times. End time must be after start time.',
+      )
+      return
+    }
+
+    try {
+      setIsCreating(true)
+      setActionError('')
+
+      await createSession({
+        hobbyId: createDraft.hobbyId,
+        mode: createDraft.mode,
+        startedAt: new Date(startMs).toISOString(),
+        endedAt: new Date(endMs).toISOString(),
+        durationMs: endMs - startMs,
+        notes: createDraft.notes,
+      })
+
+      const refreshedSessions = await getSessions()
+      setSessions(refreshedSessions)
+
+      setShowCreateForm(false)
+      setCreateDraft({
+        hobbyId: '',
+        mode: 'stopwatch',
+        startedAt: '',
+        endedAt: '',
+        notes: '',
+      })
+    } catch (error) {
+      console.error('Failed to create manual session:', error)
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to create this session.',
+      )
+    } finally {
+      setIsCreating(false)
+    }
   }
 
 
@@ -249,12 +342,32 @@ function HistoryPage() {
 
   return (
     <div className="history-page">
+
       <header className="history-header">
         <div>
           <h1>History</h1>
           <p>Review the time you've spent on your hobbies.</p>
         </div>
+
+        <button
+          type="button"
+          className="history-create-button"
+          onClick={() => {
+            setActionError('')
+            setCreateDraft({
+              hobbyId: hobbies.find((hobby) => !hobby.archived)?.id ?? '',
+              mode: 'stopwatch',
+              startedAt: '',
+              endedAt: '',
+              notes: '',
+            })
+            setShowCreateForm(true)
+          }}
+        >
+          + Log session
+        </button>
       </header>
+
 
       <section className="history-summary">
         <div className="history-stat-card">
@@ -422,6 +535,157 @@ function HistoryPage() {
           </div>
         )}
       </section>
+
+
+      {showCreateForm && (
+        <div
+          className="history-modal-overlay"
+          onClick={() => {
+            if (!isCreating) {
+              setShowCreateForm(false)
+              setActionError('')
+            }
+          }}
+        >
+          <section
+            className="history-details-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-create-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="history-details-header">
+              <div>
+                <h2 id="history-create-title">Log a session</h2>
+                <p>Manually record time spent on a hobby.</p>
+              </div>
+
+              <button
+                type="button"
+                className="history-details-close"
+                onClick={() => {
+                  setShowCreateForm(false)
+                  setActionError('')
+                }}
+                disabled={isCreating}
+                aria-label="Close form"
+              >
+                ×
+              </button>
+            </header>
+
+            <form
+              className="history-edit-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void handleCreateSession()
+              }}
+              style={{ padding: 22 }}
+            >
+              <label>
+                Hobby
+                <select
+                  value={createDraft.hobbyId}
+                  onChange={(event) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      hobbyId: event.target.value,
+                    })
+                  }
+                  required
+                >
+                  <option value="">Choose a hobby</option>
+                  {hobbies.filter((hobby) => !hobby.archived).map((hobby) => (
+                    <option key={hobby.id} value={hobby.id}>
+                      {hobby.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                Tracking mode
+                <select
+                  value={createDraft.mode}
+                  onChange={(event) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      mode: event.target.value as Session['mode'],
+                    })
+                  }
+                >
+                  <option value="stopwatch">Stopwatch</option>
+                  <option value="pomodoro">Pomodoro</option>
+                </select>
+              </label>
+
+
+              <label>
+                Start time
+                <input
+                  type="text"
+                  placeholder="MM/DD/YYYY 2:30 PM"
+                  value={createDraft.startedAt}
+                  onChange={(event) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      startedAt: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
+
+
+
+              <label>
+                End time
+                <input
+                  type="text"
+                  placeholder="MM/DD/YYYY 3:30 PM"
+                  value={createDraft.endedAt}
+                  onChange={(event) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      endedAt: event.target.value,
+                    })
+                  }
+                  required
+                />
+              </label>
+
+
+              <label>
+                Notes (optional)
+                <textarea
+                  value={createDraft.notes}
+                  onChange={(event) =>
+                    setCreateDraft({
+                      ...createDraft,
+                      notes: event.target.value,
+                    })
+                  }
+                  rows={3}
+                  placeholder="What did you work on?"
+                />
+              </label>
+
+              {actionError && (
+                <p className="history-filter-error">{actionError}</p>
+              )}
+
+              <button
+                type="submit"
+                className="history-edit-save"
+                disabled={isCreating}
+              >
+                {isCreating ? 'Saving...' : 'Save session'}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+
 
       {selectedSession && (
         <div
