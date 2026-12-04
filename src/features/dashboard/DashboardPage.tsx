@@ -131,11 +131,117 @@ function getTrackedSecondsInRange(
 }
 
 
+function getMostActiveDays(sessions: Session[]) {
+  const dailyTotals = new Map<string, number>()
+
+  sessions.forEach((session) => {
+    const sessionStart = new Date(session.startedAt).getTime()
+    const sessionEnd = new Date(session.endedAt).getTime()
+
+    if (
+      !Number.isFinite(sessionStart) ||
+      !Number.isFinite(sessionEnd) ||
+      sessionEnd <= sessionStart
+    ) {
+      return
+    }
+
+    const dayStart = new Date(sessionStart)
+    dayStart.setHours(0, 0, 0, 0)
+
+    while (dayStart.getTime() < sessionEnd) {
+      const dayEnd = new Date(dayStart)
+      dayEnd.setDate(dayEnd.getDate() + 1)
+
+      const overlapStart = Math.max(
+        sessionStart,
+        dayStart.getTime(),
+      )
+      const overlapEnd = Math.min(
+        sessionEnd,
+        dayEnd.getTime(),
+      )
+
+      if (overlapEnd > overlapStart) {
+        const dateKey = [
+          dayStart.getFullYear(),
+          String(dayStart.getMonth() + 1).padStart(2, '0'),
+          String(dayStart.getDate()).padStart(2, '0'),
+        ].join('-')
+
+        const seconds = Math.floor(
+          (overlapEnd - overlapStart) / 1000,
+        )
+
+        dailyTotals.set(
+          dateKey,
+          (dailyTotals.get(dateKey) ?? 0) + seconds,
+        )
+      }
+
+      dayStart.setDate(dayStart.getDate() + 1)
+    }
+  })
+
+  return [...dailyTotals.entries()]
+    .map(([date, totalSeconds]) => ({
+      date,
+      totalSeconds,
+    }))
+    .sort((a, b) => b.totalSeconds - a.totalSeconds)
+    .slice(0, 5)
+}
+
+
+function filterSessionsByDateRange(
+  sessions: Session[],
+  startDate: string,
+  endDate: string,
+): Session[] {
+  const rangeStart = startDate
+    ? new Date(`${startDate}T00:00:00`).getTime()
+    : Number.NEGATIVE_INFINITY
+
+  const rangeEnd = endDate
+    ? new Date(`${endDate}T00:00:00`).getTime() + 86_400_000
+    : Number.POSITIVE_INFINITY
+
+  return sessions.flatMap((session) => {
+    const sessionStart = new Date(session.startedAt).getTime()
+    const sessionEnd = new Date(session.endedAt).getTime()
+
+    if (
+      !Number.isFinite(sessionStart) ||
+      !Number.isFinite(sessionEnd) ||
+      sessionEnd <= sessionStart
+    ) {
+      return []
+    }
+
+    const overlapStart = Math.max(sessionStart, rangeStart)
+    const overlapEnd = Math.min(sessionEnd, rangeEnd)
+
+    if (overlapEnd <= overlapStart) return []
+
+    return [{
+      ...session,
+      startedAt: new Date(overlapStart).toISOString(),
+      endedAt: new Date(overlapEnd).toISOString(),
+      durationSeconds: Math.floor(
+        (overlapEnd - overlapStart) / 1000,
+      ),
+    }]
+  })
+}
+
+
 
 function DashboardPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [hobbies, setHobbies] = useState<Hobby[]>([])
   const [selectedHobbyId, setSelectedHobbyId] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [loadError, setLoadError] = useState('')
 
@@ -176,8 +282,16 @@ function DashboardPage() {
     now,
   )
 
+  const invalidDateRange = Boolean(
+    startDate && endDate && startDate > endDate,
+  )
 
-  const hobbyTotals = sessions.reduce((totals, session) => {
+  const filteredSessions = invalidDateRange
+    ? []
+    : filterSessionsByDateRange(sessions, startDate, endDate)
+
+
+  const hobbyTotals = filteredSessions.reduce((totals, session) => {
     totals.set(
       session.hobbyId,
       (totals.get(session.hobbyId) ?? 0) + session.durationSeconds,
@@ -193,7 +307,7 @@ function DashboardPage() {
     (hobby) => hobby.id === mostTrackedHobbyId,
   )
 
-  const recentSessions = [...sessions]
+  const recentSessions = [...filteredSessions]
     .sort(
       (a, b) =>
         new Date(b.startedAt).getTime() -
@@ -208,6 +322,9 @@ function DashboardPage() {
       totalSeconds: hobbyTotals.get(hobby.id) ?? 0,
     }))
     .sort((a, b) => b.totalSeconds - a.totalSeconds)
+
+
+  const mostActiveDays = getMostActiveDays(filteredSessions)
 
 
   const today = new Date(
@@ -524,6 +641,71 @@ function DashboardPage() {
 
       <section className="dashboard-section">
         <div className="section-heading">
+          <h2>Filter activity</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setStartDate('')
+              setEndDate('')
+            }}
+            disabled={!startDate && !endDate}
+          >
+            Clear dates
+          </button>
+        </div>
+
+        <div
+          className="dashboard-panel"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '20px',
+            alignItems: 'end',
+          }}
+        >
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <label htmlFor="analytics-start-date">
+              Start date
+            </label>
+            <input
+              id="analytics-start-date"
+              type="date"
+              value={startDate}
+              max={endDate || undefined}
+              onChange={(event) => setStartDate(event.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px' }}>
+            <label htmlFor="analytics-end-date">
+              End date
+            </label>
+            <input
+              id="analytics-end-date"
+              type="date"
+              value={endDate}
+              min={startDate || undefined}
+              onChange={(event) => setEndDate(event.target.value)}
+            />
+          </div>
+
+          <span style={{ color: 'var(--color-text-muted)', fontSize: '13px' }}>
+            {startDate || endDate
+              ? `${filteredSessions.length} sessions in selected range`
+              : 'Showing all tracked activity'}
+          </span>
+
+          {invalidDateRange && (
+            <p style={{ color: 'var(--color-danger)' }}>
+              End date must be on or after the start date.
+            </p>
+          )}
+        </div>
+      </section>
+
+
+      <section className="dashboard-section">
+        <div className="section-heading">
           <h2>Recent sessions</h2>
           <span>Last {recentSessions.length} sessions</span>
         </div>
@@ -664,6 +846,68 @@ function DashboardPage() {
           )}
         </div>
       </section>
+
+
+      <section className="dashboard-section">
+        <div className="section-heading">
+          <h2>Most active days</h2>
+          <span>Top 5 days</span>
+        </div>
+
+        <div className="dashboard-panel">
+          {mostActiveDays.length > 0 ? (
+            <div style={{ display: 'grid', gap: '16px' }}>
+              {mostActiveDays.map((day, index) => (
+                <div
+                  key={day.date}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    gap: '12px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '14px',
+                    }}
+                  >
+                    <span
+                      style={{
+                        color: 'var(--color-text-muted)',
+                        fontSize: '13px',
+                        minWidth: '20px',
+                      }}
+                    >
+                      #{index + 1}
+                    </span>
+
+                    <strong>
+                      {new Date(
+                        `${day.date}T00:00:00`,
+                      ).toLocaleDateString(undefined, {
+                        weekday: 'long',
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </strong>
+                  </div>
+
+                  <strong style={{ whiteSpace: 'nowrap' }}>
+                    {formatDuration(day.totalSeconds)}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>No activity tracked yet.</p>
+          )}
+        </div>
+      </section>
+
 
 
     </div>
