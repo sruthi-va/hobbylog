@@ -15,6 +15,15 @@ interface SessionRow {
   notes: string
 }
 
+export interface UpdateSessionInput {
+  hobbyId: string
+  mode: Session['mode']
+  startedAt: string
+  endedAt: string
+  durationMs: number
+  notes?: string
+}
+
 function mapSessionRow(row: SessionRow): Session {
   return {
     id: row.id,
@@ -27,9 +36,12 @@ function mapSessionRow(row: SessionRow): Session {
   }
 }
 
-export async function createSession(
-  input: CreateSessionInput,
-): Promise<Session> {
+function validateSessionInput(input: {
+  hobbyId: string
+  startedAt: string
+  endedAt: string
+  durationMs: number
+}): void {
   if (!input.hobbyId.trim()) {
     throw new Error('A hobby must be selected for this session.')
   }
@@ -44,6 +56,16 @@ export async function createSession(
   ) {
     throw new Error('Session timestamps must be valid dates.')
   }
+
+  if (Date.parse(input.endedAt) < Date.parse(input.startedAt)) {
+    throw new Error('Session end time cannot be before its start time.')
+  }
+}
+
+export async function createSession(
+  input: CreateSessionInput,
+): Promise<Session> {
+  validateSessionInput(input)
 
   const durationSeconds = Math.floor(input.durationMs / 1000)
 
@@ -109,4 +131,44 @@ export async function getSessionsForHobby(
   )
 
   return rows.map(mapSessionRow)
+}
+
+export async function updateSession(
+  id: string,
+  input: UpdateSessionInput,
+): Promise<void> {
+  validateSessionInput(input)
+
+  await initializeDatabase()
+  const db = await getDatabase()
+
+  await db.execute(
+    `UPDATE sessions
+     SET hobby_id = ?,
+         mode = ?,
+         started_at = ?,
+         ended_at = ?,
+         duration_seconds = ?,
+         notes = ?
+     WHERE id = ?`,
+    [
+      input.hobbyId,
+      input.mode,
+      input.startedAt,
+      input.endedAt,
+      Math.floor(input.durationMs / 1000),
+      input.notes?.trim() ?? '',
+      id,
+    ],
+  )
+}
+
+export async function deleteSession(id: string): Promise<void> {
+  await initializeDatabase()
+  const db = await getDatabase()
+
+  await db.execute(
+    'DELETE FROM sessions WHERE id = ?',
+    [id],
+  )
 }

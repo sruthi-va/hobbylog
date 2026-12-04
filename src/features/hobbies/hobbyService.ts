@@ -39,6 +39,19 @@ export async function getActiveHobbies(): Promise<Hobby[]> {
   return rows.map(mapHobbyRow)
 }
 
+
+export async function getAllHobbies(): Promise<Hobby[]> {
+  await initializeDatabase()
+
+  const db = await getDatabase()
+
+  const rows = await db.select<HobbyRow[]>(
+    'SELECT * FROM hobbies ORDER BY created_at DESC',
+  )
+
+  return rows.map(mapHobbyRow)
+}
+
 export async function createHobby(
   input: CreateHobbyInput
 ): Promise<Hobby> {

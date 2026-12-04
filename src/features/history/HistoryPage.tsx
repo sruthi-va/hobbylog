@@ -1,11 +1,137 @@
 
+import { useEffect, useState } from 'react'
 import {
-  History,
-  ChevronDown,
+  History as HistoryIcon,
+  Clock,
+  CalendarDays,
 } from 'lucide-react'
+import { getSessions } from '../timer/sessionService'
+import { getAllHobbies } from '../hobbies/hobbyService'
+
+import type { Session } from '../../types/session'
+import type { Hobby } from '../../types/hobby'
 import './HistoryPage.css'
 
+function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+
+  if (hours === 0) return `${minutes}m`
+
+  return `${hours}h ${String(minutes).padStart(2, '0')}m`
+}
+
+function formatSessionDate(dateString: string): string {
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return 'Unknown date'
+
+  return date.toLocaleDateString(undefined, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+function formatSessionTime(dateString: string): string {
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return '--'
+
+  return date.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
+
 function HistoryPage() {
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [hobbies, setHobbies] = useState<Hobby[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [selectedHobbyId, setSelectedHobbyId] = useState('')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const invalidDateRange = Boolean(
+    startDate && endDate && startDate > endDate,
+  )
+  const [selectedSession, setSelectedSession] = useState<Session | null>(null)
+
+  const filteredSessions = invalidDateRange
+    ? []
+    : sessions.filter((session) => {
+        const matchesHobby =
+          !selectedHobbyId || session.hobbyId === selectedHobbyId
+
+        const date = new Date(session.startedAt)
+
+        if (Number.isNaN(date.getTime())) return false
+
+        const sessionDate = [
+          date.getFullYear(),
+          String(date.getMonth() + 1).padStart(2, '0'),
+          String(date.getDate()).padStart(2, '0'),
+        ].join('-')
+
+        const matchesStartDate =
+          !startDate || sessionDate >= startDate
+
+        const matchesEndDate =
+          !endDate || sessionDate <= endDate
+
+        return (
+          matchesHobby &&
+          matchesStartDate &&
+          matchesEndDate
+        )
+      })
+
+  const totalTrackedSeconds = filteredSessions.reduce(
+    (total, session) => total + session.durationSeconds,
+    0,
+  )
+
+  useEffect(() => {
+    let cancelled = false
+
+    async function loadHistory() {
+      try {
+        const [loadedSessions, loadedHobbies] = await Promise.all([
+          getSessions(),
+          getAllHobbies(),
+        ])
+
+        if (!cancelled) {
+          setSessions(
+            [...loadedSessions].sort(
+              (a, b) =>
+                new Date(b.startedAt).getTime() -
+                new Date(a.startedAt).getTime(),
+            ),
+          )
+          setHobbies(loadedHobbies)
+        }
+      } catch (error) {
+        console.error('Failed to load session history:', error)
+
+        if (!cancelled) {
+          setLoadError('Unable to load your session history.')
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void loadHistory()
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   return (
     <div className="history-page">
       <header className="history-header">
@@ -18,39 +144,273 @@ function HistoryPage() {
       <section className="history-summary">
         <div className="history-stat-card">
           <span>Total tracked</span>
-          <strong>0h 00m</strong>
+          <strong>{formatDuration(totalTrackedSeconds)}</strong>
         </div>
 
         <div className="history-stat-card">
           <span>Sessions</span>
-          <strong>0</strong>
+          <strong>{sessions.length}</strong>
         </div>
       </section>
+
 
       <section className="history-toolbar">
-        <button className="history-filter-button" disabled>
-          <span>All hobbies</span>
-          <ChevronDown size={16} />
-        </button>
-
-        <button className="history-filter-button" disabled>
-          <span>All time</span>
-          <ChevronDown size={16} />
-        </button>
-      </section>
-
-      <section className="history-empty-state">
-        <div className="history-empty-icon">
-          <History size={26} />
+        <div className="history-filter-group">
+          <label htmlFor="history-hobby-filter">Hobby</label>
+          <select
+            id="history-hobby-filter"
+            value={selectedHobbyId}
+            onChange={(event) => setSelectedHobbyId(event.target.value)}
+          >
+            <option value="">All hobbies</option>
+            {hobbies.map((hobby) => (
+              <option key={hobby.id} value={hobby.id}>
+                {hobby.name}{hobby.archived ? ' (Archived)' : ''}
+              </option>
+            ))}
+          </select>
         </div>
 
-        <h2>No sessions yet</h2>
+        <div className="history-filter-group">
+          <label htmlFor="history-start-date">From</label>
+          <input
+            id="history-start-date"
+            type="date"
+            value={startDate}
+            max={endDate || undefined}
+            onChange={(event) => setStartDate(event.target.value)}
+          />
+        </div>
 
-        <p>
-          Completed hobby sessions will appear here.
-          Start tracking your time to build your history.
-        </p>
+        <div className="history-filter-group">
+          <label htmlFor="history-end-date">To</label>
+          <input
+            id="history-end-date"
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={(event) => setEndDate(event.target.value)}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="history-clear-button"
+          onClick={() => {
+            setSelectedHobbyId('')
+            setStartDate('')
+            setEndDate('')
+          }}
+          disabled={!selectedHobbyId && !startDate && !endDate}
+        >
+          Clear filters
+        </button>
       </section>
+
+      {invalidDateRange && (
+        <p className="history-filter-error">
+          End date must be on or after the start date.
+        </p>
+      )}
+
+
+      <section className="history-session-list">
+        <div className="history-list-heading">
+          <h2>All sessions</h2>
+          <span>
+            {filteredSessions.length} {filteredSessions.length === 1 ? 'session' : 'sessions'}
+          </span>
+        </div>
+
+        {isLoading ? (
+          <div className="history-empty-state">
+            <p>Loading your sessions...</p>
+          </div>
+        ) : loadError ? (
+          <div className="history-empty-state">
+            <p>{loadError}</p>
+          </div>
+        ) : filteredSessions.length > 0 ? (
+          <div className="history-session-list-items">
+            {filteredSessions.map((session) => {
+              const hobby = hobbies.find(
+                (item) => item.id === session.hobbyId,
+              )
+
+              return (
+                <article
+                  className="history-session-card"
+                  key={session.id}
+                  onClick={() => setSelectedSession(session)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault()
+                      setSelectedSession(session)
+                    }
+                  }}
+                >
+                  <div className="history-session-main">
+                    <div
+                      className="history-session-color"
+                      style={{
+                        backgroundColor: hobby?.color ?? 'var(--color-accent)',
+                      }}
+                    />
+
+                    <div className="history-session-info">
+                      <div className="history-session-title">
+                        <h3>{hobby?.name ?? 'Archived or unknown hobby'}</h3>
+                        <span className="history-session-mode">
+                          {session.mode === 'pomodoro'
+                            ? 'Pomodoro'
+                            : 'Stopwatch'}
+                        </span>
+                      </div>
+
+                      <div className="history-session-meta">
+                        <span>
+                          <CalendarDays size={14} />
+                          {formatSessionDate(session.startedAt)}
+                        </span>
+
+                        <span>
+                          <Clock size={14} />
+                          {formatSessionTime(session.startedAt)}
+                          {' – '}
+                          {formatSessionTime(session.endedAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <strong className="history-session-duration">
+                    {formatDuration(session.durationSeconds)}
+                  </strong>
+                </article>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="history-empty-state">
+            <div className="history-empty-icon">
+              <HistoryIcon size={26} />
+            </div>
+
+            <h2>No sessions yet</h2>
+
+            <p>
+              Completed hobby sessions will appear here.
+              Start tracking your time to build your history.
+            </p>
+          </div>
+        )}
+      </section>
+
+      {selectedSession && (
+        <div
+          className="history-modal-overlay"
+          onClick={() => setSelectedSession(null)}
+        >
+          <section
+            className="history-details-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-details-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="history-details-header">
+              <div>
+                <h2 id="history-details-title">Session details</h2>
+                <p>Review your recorded activity.</p>
+              </div>
+
+              <button
+                type="button"
+                className="history-details-close"
+                onClick={() => setSelectedSession(null)}
+                aria-label="Close session details"
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="history-details-content">
+              <div className="history-details-hobby">
+                <span
+                  className="history-session-color"
+                  style={{
+                    backgroundColor:
+                      hobbies.find(
+                        (hobby) => hobby.id === selectedSession.hobbyId,
+                      )?.color ?? 'var(--color-accent)',
+                  }}
+                />
+
+                <div>
+                  <strong>
+                    {hobbies.find(
+                      (hobby) => hobby.id === selectedSession.hobbyId,
+                    )?.name ?? 'Archived or unknown hobby'}
+                  </strong>
+                  <span>
+                    {selectedSession.mode === 'pomodoro'
+                      ? 'Pomodoro'
+                      : 'Stopwatch'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="history-details-grid">
+                <div>
+                  <span>Date</span>
+                  <strong>
+                    {formatSessionDate(selectedSession.startedAt)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Duration</span>
+                  <strong>
+                    {formatDuration(selectedSession.durationSeconds)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Started</span>
+                  <strong>
+                    {formatSessionTime(selectedSession.startedAt)}
+                  </strong>
+                </div>
+
+                <div>
+                  <span>Ended</span>
+                  <strong>
+                    {formatSessionTime(selectedSession.endedAt)}
+                  </strong>
+                </div>
+              </div>
+
+              <div className="history-details-notes">
+                <span>Notes</span>
+                <p>
+                  {selectedSession.notes?.trim() || 'No notes for this session.'}
+                </p>
+              </div>
+            </div>
+
+            <footer className="history-details-footer">
+              <button
+                type="button"
+                onClick={() => setSelectedSession(null)}
+              >
+                Close
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
