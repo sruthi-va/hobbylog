@@ -398,3 +398,54 @@
   font-family: inherit;
   cursor: pointer;
 }
+
+
+.history-edit-form {
+  display: grid;
+  gap: 16px;
+}
+
+.history-edit-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.history-edit-form input,
+.history-edit-form select,
+.history-edit-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.history-edit-form textarea {
+  resize: vertical;
+}
+
+.history-edit-save {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-accent);
+  color: white;
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.history-edit-save:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.history-delete-button {
+  margin-right: auto;
+  color: #e06c75 !important;
+}

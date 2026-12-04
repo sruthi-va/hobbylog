@@ -5,7 +5,11 @@ import {
   Clock,
   CalendarDays,
 } from 'lucide-react'
-import { getSessions } from '../timer/sessionService'
+import {
+  getSessions,
+  updateSession,
+  deleteSession,
+} from '../timer/sessionService'
 import { getAllHobbies } from '../hobbies/hobbyService'
 
 import type { Session } from '../../types/session'
@@ -45,6 +49,20 @@ function formatSessionTime(dateString: string): string {
   })
 }
 
+
+function toDateTimeLocal(dateString: string): string {
+  const date = new Date(dateString)
+
+  if (Number.isNaN(date.getTime())) return ''
+
+  const offset = date.getTimezoneOffset() * 60000
+
+  return new Date(date.getTime() - offset)
+    .toISOString()
+    .slice(0, 16)
+}
+
+
 function HistoryPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [hobbies, setHobbies] = useState<Hobby[]>([])
@@ -57,7 +75,9 @@ function HistoryPage() {
     startDate && endDate && startDate > endDate,
   )
   const [selectedSession, setSelectedSession] = useState<Session | null>(null)
-
+  const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [actionError, setActionError] = useState('')
   const filteredSessions = invalidDateRange
     ? []
     : sessions.filter((session) => {
@@ -91,6 +111,101 @@ function HistoryPage() {
     (total, session) => total + session.durationSeconds,
     0,
   )
+
+
+  const [editDraft, setEditDraft] = useState({
+    hobbyId: '',
+    mode: 'stopwatch' as Session['mode'],
+    startedAt: '',
+    endedAt: '',
+    notes: '',
+  })
+
+
+  function handleStartEditing(session: Session) {
+    setEditDraft({
+      hobbyId: session.hobbyId,
+      mode: session.mode,
+      startedAt: toDateTimeLocal(session.startedAt),
+      endedAt: toDateTimeLocal(session.endedAt),
+      notes: session.notes ?? '',
+    })
+
+    setActionError('')
+    setIsEditing(true)
+  }
+
+
+
+  async function handleSaveSession(
+    session: Session,
+    updates: {
+      hobbyId: string
+      mode: Session['mode']
+      startedAt: string
+      endedAt: string
+      durationMs: number
+      notes: string
+    },
+  ) {
+    try {
+      setIsSaving(true)
+      setActionError('')
+
+      await updateSession(session.id, updates)
+
+      const refreshedSessions = await getSessions()
+      setSessions(refreshedSessions)
+
+      const updatedSession = refreshedSessions.find(
+        (item) => item.id === session.id,
+      )
+
+      if (updatedSession) {
+        setSelectedSession(updatedSession)
+      }
+
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Failed to update session:', error)
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to update this session.',
+      )
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  async function handleDeleteSession(sessionId: string) {
+    const confirmed = window.confirm(
+      'Are you sure you want to permanently delete this session?',
+    )
+
+    if (!confirmed) return
+
+    try {
+      setActionError('')
+
+      await deleteSession(sessionId)
+
+      setSessions((current) =>
+        current.filter((session) => session.id !== sessionId),
+      )
+
+      setSelectedSession(null)
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Failed to delete session:', error)
+      setActionError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to delete this session.',
+      )
+    }
+  }
+
 
   useEffect(() => {
     let cancelled = false
@@ -336,78 +451,251 @@ function HistoryPage() {
               </button>
             </header>
 
+
             <div className="history-details-content">
-              <div className="history-details-hobby">
-                <span
-                  className="history-session-color"
-                  style={{
-                    backgroundColor:
-                      hobbies.find(
-                        (hobby) => hobby.id === selectedSession.hobbyId,
-                      )?.color ?? 'var(--color-accent)',
+              {isEditing && editDraft ? (
+                <form
+                  className="history-edit-form"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+
+                    if (!selectedSession) return
+
+                    const startMs = new Date(editDraft.startedAt).getTime()
+                    const endMs = new Date(editDraft.endedAt).getTime()
+
+                    if (
+                      !editDraft.hobbyId ||
+                      !Number.isFinite(startMs) ||
+                      !Number.isFinite(endMs) ||
+                      endMs < startMs
+                    ) {
+                      setActionError(
+                        'Choose a hobby and valid start and end times.',
+                      )
+                      return
+                    }
+
+                    void handleSaveSession(selectedSession, {
+                      hobbyId: editDraft.hobbyId,
+                      mode: editDraft.mode,
+                      startedAt: new Date(startMs).toISOString(),
+                      endedAt: new Date(endMs).toISOString(),
+                      durationMs: endMs - startMs,
+                      notes: editDraft.notes,
+                    })
                   }}
-                />
+                >
+                  <label>
+                    Hobby
+                    <select
+                      value={editDraft.hobbyId}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          hobbyId: event.target.value,
+                        })
+                      }
+                      required
+                    >
+                      <option value="">Choose a hobby</option>
+                      {hobbies.map((hobby) => (
+                        <option key={hobby.id} value={hobby.id}>
+                          {hobby.name}{hobby.archived ? ' (Archived)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <div>
-                  <strong>
-                    {hobbies.find(
-                      (hobby) => hobby.id === selectedSession.hobbyId,
-                    )?.name ?? 'Archived or unknown hobby'}
-                  </strong>
-                  <span>
-                    {selectedSession.mode === 'pomodoro'
-                      ? 'Pomodoro'
-                      : 'Stopwatch'}
-                  </span>
-                </div>
-              </div>
+                  <label>
+                    Tracking mode
+                    <select
+                      value={editDraft.mode}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          mode: event.target.value as Session['mode'],
+                        })
+                      }
+                    >
+                      <option value="stopwatch">Stopwatch</option>
+                      <option value="pomodoro">Pomodoro</option>
+                    </select>
+                  </label>
 
-              <div className="history-details-grid">
-                <div>
-                  <span>Date</span>
-                  <strong>
-                    {formatSessionDate(selectedSession.startedAt)}
-                  </strong>
-                </div>
+                  <label>
+                    Start time
+                    <input
+                      type="datetime-local"
+                      value={editDraft.startedAt}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          startedAt: event.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </label>
 
-                <div>
-                  <span>Duration</span>
-                  <strong>
-                    {formatDuration(selectedSession.durationSeconds)}
-                  </strong>
-                </div>
+                  <label>
+                    End time
+                    <input
+                      type="datetime-local"
+                      value={editDraft.endedAt}
+                      min={editDraft.startedAt || undefined}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          endedAt: event.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </label>
 
-                <div>
-                  <span>Started</span>
-                  <strong>
-                    {formatSessionTime(selectedSession.startedAt)}
-                  </strong>
-                </div>
+                  <label>
+                    Notes
+                    <textarea
+                      value={editDraft.notes}
+                      onChange={(event) =>
+                        setEditDraft({
+                          ...editDraft,
+                          notes: event.target.value,
+                        })
+                      }
+                      rows={3}
+                      placeholder="Add notes about this session..."
+                    />
+                  </label>
 
-                <div>
-                  <span>Ended</span>
-                  <strong>
-                    {formatSessionTime(selectedSession.endedAt)}
-                  </strong>
-                </div>
-              </div>
+                  {actionError && (
+                    <p className="history-filter-error">{actionError}</p>
+                  )}
 
-              <div className="history-details-notes">
-                <span>Notes</span>
-                <p>
-                  {selectedSession.notes?.trim() || 'No notes for this session.'}
-                </p>
-              </div>
+                  <button
+                    type="submit"
+                    className="history-edit-save"
+                    disabled={isSaving}
+                  >
+                    {isSaving ? 'Saving...' : 'Save changes'}
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <div className="history-details-hobby">
+                    <span
+                      className="history-session-color"
+                      style={{
+                        backgroundColor:
+                          hobbies.find(
+                            (hobby) => hobby.id === selectedSession.hobbyId,
+                          )?.color ?? 'var(--color-accent)',
+                      }}
+                    />
+
+                    <div>
+                      <strong>
+                        {hobbies.find(
+                          (hobby) => hobby.id === selectedSession.hobbyId,
+                        )?.name ?? 'Archived or unknown hobby'}
+                      </strong>
+                      <span>
+                        {selectedSession.mode === 'pomodoro'
+                          ? 'Pomodoro'
+                          : 'Stopwatch'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="history-details-grid">
+                    <div>
+                      <span>Date</span>
+                      <strong>
+                        {formatSessionDate(selectedSession.startedAt)}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Duration</span>
+                      <strong>
+                        {formatDuration(selectedSession.durationSeconds)}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Started</span>
+                      <strong>
+                        {formatSessionTime(selectedSession.startedAt)}
+                      </strong>
+                    </div>
+
+                    <div>
+                      <span>Ended</span>
+                      <strong>
+                        {formatSessionTime(selectedSession.endedAt)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="history-details-notes">
+                    <span>Notes</span>
+                    <p>
+                      {selectedSession.notes?.trim() ||
+                        'No notes for this session.'}
+                    </p>
+                  </div>
+
+                  {actionError && (
+                    <p className="history-filter-error">{actionError}</p>
+                  )}
+                </>
+              )}
             </div>
 
+
+
             <footer className="history-details-footer">
-              <button
-                type="button"
-                onClick={() => setSelectedSession(null)}
-              >
-                Close
-              </button>
+              {isEditing ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditing(false)
+                    setActionError('')
+                  }}
+                  disabled={isSaving}
+                >
+                  Cancel editing
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="history-delete-button"
+                    onClick={() =>
+                      void handleDeleteSession(selectedSession.id)
+                    }
+                  >
+                    Delete
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleStartEditing(selectedSession)}
+                  >
+                    Edit session
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSession(null)}
+                  >
+                    Close
+                  </button>
+                </>
+              )}
             </footer>
+
           </section>
         </div>
       )}
