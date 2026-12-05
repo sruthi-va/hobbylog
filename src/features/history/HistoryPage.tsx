@@ -79,6 +79,7 @@ function HistoryPage() {
   const [sessions, setSessions] = useState<Session[]>([])
   const [hobbies, setHobbies] = useState<Hobby[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [retryCount, setRetryCount] = useState(0)
   const [loadError, setLoadError] = useState('')
   const [selectedHobbyId, setSelectedHobbyId] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -89,6 +90,7 @@ function HistoryPage() {
   const [selectedSession, setSelectedSession] = useState<Session | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [deletingSessionId, setDeletingSessionId] = useState<string | null>(null)
   const [actionError, setActionError] = useState('')
   const filteredSessions = invalidDateRange
     ? []
@@ -265,6 +267,7 @@ function HistoryPage() {
     if (!confirmed) return
 
     try {
+      setDeletingSessionId(sessionId)
       setActionError('')
 
       await deleteSession(sessionId)
@@ -282,15 +285,67 @@ function HistoryPage() {
           ? error.message
           : 'Unable to delete this session.',
       )
+    } finally {
+      setDeletingSessionId(null)
     }
   }
 
+  function handleExportCsv() {
+    const headers = [
+      'Hobby',
+      'Mode',
+      'Start Time',
+      'End Time',
+      'Duration (Seconds)',
+      'Notes',
+    ]
+
+    const escapeCsv = (value: string | number) =>
+      `"${String(value).replace(/"/g, '""')}"`
+
+    const rows = filteredSessions.map((session) => {
+      const hobby = hobbies.find(
+        (item) => item.id === session.hobbyId,
+      )
+
+      return [
+        hobby?.name ?? 'Archived or unknown hobby',
+        session.mode,
+        session.startedAt,
+        session.endedAt,
+        session.durationSeconds,
+        session.notes ?? '',
+      ].map(escapeCsv)
+    })
+
+    const csv = [headers.map(escapeCsv).join(','), ...rows.map((row) => row.join(','))]
+      .join('\n')
+
+    const blob = new Blob([csv], {
+      type: 'text/csv;charset=utf-8;',
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = `hobbylog-history-${new Date().toISOString().slice(0, 10)}.csv`
+
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+
+    URL.revokeObjectURL(url)
+  }
 
   useEffect(() => {
     let cancelled = false
 
     async function loadHistory() {
       try {
+        setIsLoading(true)
+        setLoadError('')
+
         const [loadedSessions, loadedHobbies] = await Promise.all([
           getSessions(),
           getAllHobbies(),
@@ -324,7 +379,7 @@ function HistoryPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [retryCount])
 
   return (
     <div className="history-page">
@@ -410,6 +465,15 @@ function HistoryPage() {
         <button
           type="button"
           className="history-clear-button"
+          onClick={handleExportCsv}
+          disabled={filteredSessions.length === 0}
+        >
+          Export CSV
+        </button>
+
+        <button
+          type="button"
+          className="history-clear-button"
           onClick={() => {
             setSelectedHobbyId('')
             setStartDate('')
@@ -443,6 +507,12 @@ function HistoryPage() {
         ) : loadError ? (
           <div className="history-empty-state">
             <p>{loadError}</p>
+            <button
+              type="button"
+              onClick={() => setRetryCount((count) => count + 1)}
+            >
+              Retry
+            </button>
           </div>
         ) : filteredSessions.length > 0 ? (
           <div className="history-session-list-items">
@@ -512,12 +582,35 @@ function HistoryPage() {
               <HistoryIcon size={26} />
             </div>
 
-            <h2>No sessions yet</h2>
+            {sessions.length === 0 ? (
+              <>
+                <h2>No sessions yet</h2>
+                <p>
+                  Completed hobby sessions will appear here.
+                  Start tracking your time to build your history.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>No matching sessions</h2>
+                <p>
+                  No sessions match your current filters.
+                  Try changing your filters or clearing them.
+                </p>
 
-            <p>
-              Completed hobby sessions will appear here.
-              Start tracking your time to build your history.
-            </p>
+                <button
+                  type="button"
+                  className="history-clear-button"
+                  onClick={() => {
+                    setSelectedHobbyId('')
+                    setStartDate('')
+                    setEndDate('')
+                  }}
+                >
+                  Clear filters
+                </button>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -922,11 +1015,10 @@ function HistoryPage() {
                   <button
                     type="button"
                     className="history-delete-button"
-                    onClick={() =>
-                      void handleDeleteSession(selectedSession.id)
-                    }
+                    onClick={() => void handleDeleteSession(selectedSession.id)}
+                    disabled={deletingSessionId === selectedSession.id}
                   >
-                    Delete
+                    {deletingSessionId === selectedSession.id ? 'Deleting...' : 'Delete'}
                   </button>
 
                   <button
