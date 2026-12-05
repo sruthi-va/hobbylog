@@ -1,0 +1,108 @@
+{
+  "app": "Hobbylog",
+  "version": 1,
+  "exportedAt": "2026-12-05T20:14:45.268Z",
+  "data": {
+    "hobbies": [
+      {
+        "id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "name": "Test",
+        "description": "",
+        "color": "#64748B",
+        "icon": "heart",
+        "created_at": "2026-12-01T18:29:40.492Z",
+        "archived": 0
+      },
+      {
+        "id": "a95c98c4-8123-4b9b-8411-81255d88fc0d",
+        "name": "Test2",
+        "description": "",
+        "color": "#8B7CF6",
+        "icon": "heart",
+        "created_at": "2026-12-02T18:01:55.573Z",
+        "archived": 0
+      }
+    ],
+    "sessions": [
+      {
+        "id": "ab749a45-deb8-4af6-8e81-e29c5d3edbb7",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "pomodoro",
+        "started_at": "2026-12-01T18:29:45.350Z",
+        "ended_at": "2026-12-01T18:30:05.475Z",
+        "duration_seconds": 19,
+        "notes": ""
+      },
+      {
+        "id": "cb786400-22df-4711-a1d4-0fb4c1c0000b",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "pomodoro",
+        "started_at": "2026-12-01T18:31:23.743Z",
+        "ended_at": "2026-12-01T18:31:55.758Z",
+        "duration_seconds": 31,
+        "notes": ""
+      },
+      {
+        "id": "efb90201-aee5-4534-b664-627db3d57434",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "pomodoro",
+        "started_at": "2026-12-01T23:13:49.734Z",
+        "ended_at": "2026-12-01T23:14:10.769Z",
+        "duration_seconds": 19,
+        "notes": ""
+      },
+      {
+        "id": "6c51774e-b265-4d51-b5a5-858d1df3a49e",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "stopwatch",
+        "started_at": "2026-12-01T23:14:17.900Z",
+        "ended_at": "2026-12-01T23:14:34.175Z",
+        "duration_seconds": 15,
+        "notes": ""
+      },
+      {
+        "id": "48efe75c-64a4-4a5f-b3ce-90dc3b678f20",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "pomodoro",
+        "started_at": "2026-12-01T23:14:55.506Z",
+        "ended_at": "2026-12-01T23:15:14.886Z",
+        "duration_seconds": 19,
+        "notes": ""
+      },
+      {
+        "id": "d1a3e835-8667-4a16-9c04-6e4cf395fedc",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "pomodoro",
+        "started_at": "2026-12-01T23:16:06.926Z",
+        "ended_at": "2026-12-01T23:16:08.961Z",
+        "duration_seconds": 2,
+        "notes": ""
+      },
+      {
+        "id": "b3a36fbf-3d3d-4e39-bf42-1448ebf51444",
+        "hobby_id": "a95c98c4-8123-4b9b-8411-81255d88fc0d",
+        "mode": "stopwatch",
+        "started_at": "2026-12-03T19:52:00.000Z",
+        "ended_at": "2026-12-03T19:57:00.000Z",
+        "duration_seconds": 300,
+        "notes": "hi"
+      },
+      {
+        "id": "f8c43f88-c02c-4075-b2a6-c37538530b21",
+        "hobby_id": "173c46e1-29bc-421c-a42b-378f1da03382",
+        "mode": "stopwatch",
+        "started_at": "2026-12-03T19:54:44.684Z",
+        "ended_at": "2026-12-03T19:55:49.371Z",
+        "duration_seconds": 63,
+        "notes": ""
+      }
+    ],
+    "timerState": [
+      {
+        "id": 1,
+        "state_json": "{\"timer\":{\"mode\":\"stopwatch\",\"status\":\"idle\",\"phase\":\"focus\",\"durationMs\":60000,\"remainingMs\":60000,\"accumulatedMs\":0,\"startedAt\":null,\"endsAt\":null,\"completedFocusSessions\":0,\"hobbyId\":null},\"settings\":{\"focusMinutes\":1,\"shortBreakMinutes\":1,\"longBreakMinutes\":15,\"sessionsUntilLongBreak\":4},\"selectedHobbyId\":\"a95c98c4-8123-4b9b-8411-81255d88fc0d\",\"sessionStartedAt\":null}",
+        "saved_at": "2026-12-04T22:51:30.374Z"
+      }
+    ]
+  }
+}

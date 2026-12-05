@@ -1,4 +1,3 @@
-
 {
   "name": "hobbylog",
   "private": true,
@@ -13,6 +12,8 @@
     "test:run": "vitest run"
   },
   "dependencies": {
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
     "@tauri-apps/plugin-notification": "^2.8.1",
     "@tauri-apps/plugin-sql": "^2.6.0",
     "lucide-react": "^1.84.0",

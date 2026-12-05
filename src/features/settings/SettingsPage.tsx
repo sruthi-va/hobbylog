@@ -1,4 +1,5 @@
 
+import { useState } from 'react'
 import {
   Clock,
   Sun,
@@ -7,6 +8,7 @@ import {
   Download,
   ChevronRight,
 } from 'lucide-react'
+import { exportBackup, importBackup } from '../../lib/backupService'
 import './SettingsPage.css'
 
 type Theme = 'Dark' | 'Light' | 'System'
@@ -20,6 +22,64 @@ function SettingsPage({
   theme,
   onThemeChange,
 }: SettingsPageProps) {
+  const [isExporting, setIsExporting] = useState(false)
+  const [backupMessage, setBackupMessage] = useState('')
+  const [backupError, setBackupError] = useState(false)
+
+  async function handleBackup() {
+    try {
+      setIsExporting(true)
+      setBackupMessage('')
+      setBackupError(false)
+
+      const exported = await exportBackup()
+
+      if (exported) {
+        setBackupMessage('Your backup was exported successfully.')
+      } else {
+        setBackupMessage('Backup export cancelled.')
+      }
+    } catch (error) {
+      console.error('Failed to export backup:', error)
+      setBackupError(true)
+      setBackupMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to export your backup.',
+      )
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  async function handleRestore() {
+    try {
+      setIsExporting(true)
+      setBackupMessage('')
+      setBackupError(false)
+
+      const restored = await importBackup()
+
+      if (restored) {
+        setBackupMessage(
+          'Backup restored successfully. Please restart Hobbylog to reload your data.',
+        )
+      } else {
+        setBackupMessage('Backup restoration cancelled.')
+      }
+    } catch (error) {
+      console.error('Failed to restore backup:', error)
+      setBackupError(true)
+      setBackupMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to restore your backup.',
+      )
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   return (
     <div className="settings-page">
       <header className="settings-header">
@@ -102,10 +162,46 @@ function SettingsPage({
         </div>
 
         <div className="settings-panel">
-          <button className="settings-action" disabled>
-            <span>Export session data</span>
+          <button
+            type="button"
+            className="settings-action"
+            onClick={() => void handleBackup()}
+            disabled={isExporting}
+          >
+            <span>
+              {isExporting ? 'Exporting backup...' : 'Export full backup'}
+            </span>
             <ChevronRight size={18} />
           </button>
+
+          <button
+            type="button"
+            className="settings-action"
+            onClick={() => void handleRestore()}
+            disabled={isExporting}
+          >
+            <span>
+              {isExporting ? 'Working...' : 'Restore from backup'}
+            </span>
+            <ChevronRight size={18} />
+          </button>
+
+          <p style={{ padding: '0 18px 14px', fontSize: 13 }}>
+            Save all your hobbies, sessions, and timer state to a JSON file.
+          </p>
+
+          {backupMessage && (
+            <p
+              role={backupError ? 'alert' : 'status'}
+              style={{
+                padding: '0 18px 14px',
+                fontSize: 13,
+                color: backupError ? 'var(--color-danger)' : 'var(--color-accent)',
+              }}
+            >
+              {backupMessage}
+            </p>
+          )}
         </div>
       </section>
 
