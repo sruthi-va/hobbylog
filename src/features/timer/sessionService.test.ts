@@ -14,7 +14,11 @@ vi.mock('../../lib/database', () => ({
   getDatabase: mockGetDatabase,
 }))
 
-import { createSession } from './sessionService'
+import {
+  createSession,
+  updateSession,
+  deleteSession,
+} from './sessionService'
 
 describe('createSession', () => {
   beforeEach(() => {
@@ -143,5 +147,75 @@ describe('createSession', () => {
     })
 
     expect(session.notes).toBe('Practice coding')
+  })
+})
+
+
+describe('updateSession', () => {
+  it('updates a session with the correct values', async () => {
+    await updateSession('session-123', {
+      hobbyId: 'hobby-2',
+      mode: 'pomodoro',
+      startedAt: '2026-12-01T10:00:00.000Z',
+      endedAt: '2026-12-01T10:30:00.000Z',
+      durationMs: 1800000,
+      notes: '  Updated notes  ',
+    })
+
+    expect(mockExecute).toHaveBeenCalledOnce()
+
+    const [query, params] = mockExecute.mock.calls[0]
+
+    expect(query).toContain('UPDATE sessions')
+    expect(params).toEqual([
+      'hobby-2',
+      'pomodoro',
+      '2026-12-01T10:00:00.000Z',
+      '2026-12-01T10:30:00.000Z',
+      1800,
+      'Updated notes',
+      'session-123',
+    ])
+  })
+
+  it('rejects updates with invalid durations', async () => {
+    await expect(
+      updateSession('session-123', {
+        hobbyId: 'hobby-1',
+        mode: 'stopwatch',
+        startedAt: '2026-12-01T10:00:00.000Z',
+        endedAt: '2026-12-01T10:30:00.000Z',
+        durationMs: -1000,
+      }),
+    ).rejects.toThrow('valid non-negative number')
+
+    expect(mockExecute).not.toHaveBeenCalled()
+  })
+
+  it('rejects updates with an end time before the start time', async () => {
+    await expect(
+      updateSession('session-123', {
+        hobbyId: 'hobby-1',
+        mode: 'stopwatch',
+        startedAt: '2026-12-01T11:00:00.000Z',
+        endedAt: '2026-12-01T10:00:00.000Z',
+        durationMs: 1000,
+      }),
+    ).rejects.toThrow('cannot be before')
+
+    expect(mockExecute).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleteSession', () => {
+  it('deletes the session with the specified ID', async () => {
+    await deleteSession('session-123')
+
+    expect(mockExecute).toHaveBeenCalledOnce()
+
+    const [query, params] = mockExecute.mock.calls[0]
+
+    expect(query).toContain('DELETE FROM sessions')
+    expect(params).toEqual(['session-123'])
   })
 })
