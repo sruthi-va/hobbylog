@@ -65,20 +65,6 @@ function toDateTimeLocal(dateString: string): string {
 }
 
 
-function formatDateTimeForInput(dateString: string): string {
-  const date = new Date(dateString)
-
-  if (Number.isNaN(date.getTime())) return ''
-
-  return date.toLocaleString('en-US', {
-    month: '2-digit',
-    day: '2-digit',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
 function parseDateTimeInput(value: string): string {
   const parsed = new Date(value)
 

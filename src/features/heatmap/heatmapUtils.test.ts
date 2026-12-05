@@ -183,4 +183,48 @@ describe('buildDailyActivity', () => {
     expect(activity[2].durationSeconds).toBe(0)
     expect(activity[1].intensity).toBe(0)
   })
+
+  it('uses local calendar dates for timestamps with timezone offsets', () => {
+    const sessions = [
+      createSession({
+        startedAt: '2026-06-15T23:00:00-07:00',
+        endedAt: '2026-06-16T01:00:00-07:00',
+        durationSeconds: 7200,
+      }),
+    ]
+
+    const totals = aggregateDailyActivity(sessions, 2026)
+
+    expect(totals.get('2026-06-15')).toBe(3600)
+    expect(totals.get('2026-06-16')).toBe(3600)
+  })
+
+  it('handles the spring daylight-saving transition', () => {
+    const sessions = [
+      createSession({
+        startedAt: '2026-03-08T01:00:00-08:00',
+        endedAt: '2026-03-08T04:00:00-07:00',
+        durationSeconds: 7200,
+      }),
+    ]
+
+    const totals = aggregateDailyActivity(sessions, 2026)
+
+    expect(totals.get('2026-03-08')).toBe(7200)
+  })
+
+  it('handles the fall daylight-saving transition', () => {
+    const sessions = [
+      createSession({
+        startedAt: '2026-11-01T00:00:00-07:00',
+        endedAt: '2026-11-01T03:00:00-08:00',
+        durationSeconds: 14400,
+      }),
+    ]
+
+    const totals = aggregateDailyActivity(sessions, 2026)
+
+    expect(totals.get('2026-11-01')).toBe(14400)
+  })
+  
 })
